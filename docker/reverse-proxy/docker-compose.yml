@@ -87,6 +87,7 @@ services:
             traefik.http.middlewares.crowdsec.plugin.bouncer.enabled: true
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecmode: stream
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclhost: crowdsec:8080
+            traefik.http.middlewares.crowdsec.plugin.bouncer.whitelist: ${WHITELIST_IPS}
             traefik.http.middlewares.crowdsec.plugin.bouncer.forwardedheaderstrustedips: ${TRUSTED_IPS}
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclapikey: ${CROWDSEC_TRAEFIK_API_KEY}
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecappsecenabled: true

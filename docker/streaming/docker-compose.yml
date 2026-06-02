@@ -108,6 +108,9 @@ services:
             - ${PROWLARR_PORT}:9696
         volumes:
             - /srv/docker/prowlarr/config:/config
+        dns:
+            - 1.1.1.1
+            - 1.0.0.1
         labels:
             # -- traefik
             traefik.enable: true

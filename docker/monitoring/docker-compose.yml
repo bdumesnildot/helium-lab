@@ -43,6 +43,36 @@ services:
         restart: unless-stopped
 
     # ----------------------------------------
+    # DASHDOT
+    # monitoring tool that gathers system information
+    # ----------------------------------------
+    dashdot:
+        image: mauricenino/dashdot:latest
+        container_name: dashdot
+        user: ${PUID}:${PGID}
+        privileged: true
+        environment:
+            TZ: ${TZ}
+            DASHDOT_WIDGET_LIST: "os,cpu,storage,ram,network"
+            DASHDOT_ALWAYS_SHOW_PERCENTAGES: true
+        networks:
+            - traefik_proxy
+        ports:
+            - ${DASHDOT_PORT}:3001
+        volumes:
+            - /:/mnt/host:ro
+        labels:
+            traefik.enable: true
+            traefik.docker.network: traefik_proxy
+            traefik.http.routers.dashdot.rule: Host(`dashdot.${DOMAIN}`)
+            traefik.http.routers.dashdot.entrypoints: websecure
+            traefik.http.routers.dashdot.tls.certresolver: myresolver
+            traefik.http.routers.dashdot.middlewares: crowdsec, authentik-auth
+            # -- version monitoring
+            com.centurylinklabs.watchtower.enable: "true"
+        restart: unless-stopped
+
+    # ----------------------------------------
     # GOACCESS
     # Real-time web log analyzer
     # - goaccess: generates report.html + WebSocket server (internal only)

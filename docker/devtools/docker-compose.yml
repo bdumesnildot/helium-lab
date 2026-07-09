@@ -16,7 +16,7 @@ services:
     # AI-powered development environment with web interface
     # ----------------------------------------
     opencode:
-        image: ghcr.io/fluxbase-eu/opencode-docker:latest
+        image: ghcr.io/nimbleflux/opencode-docker:latest
         container_name: opencode
         user: ${PUID}:${PGID}
         networks:

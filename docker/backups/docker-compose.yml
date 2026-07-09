@@ -45,6 +45,8 @@ services:
             - /srv/docker/rclone/config:/backup/rclone-config:ro
             # cloud
             - /srv/docker/filebrowser-quantum/data:/backup/filebrowser-quantum-data:ro
+            # dashboard
+            - /srv/docker/homepage/config:/backup/homepage-config:ro
             # devtools
             - /srv/docker/opencode/config/:/backup/opencode-config:ro
             - /srv/docker/opencode/data/:/backup/opencode-data:ro

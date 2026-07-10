@@ -3,11 +3,15 @@
 volumes:
     immich_machine_learning_model_cache:
     immich_postgresql_data:
+    odoo_postgresql_data:
+    odoo_postgresql_dumps:
+        external: true
 
 networks:
     traefik_proxy:
         external: true
     immich:
+    odoo:
 
 services:
     # ----------------------------------------
@@ -137,3 +141,73 @@ services:
         restart: unless-stopped
         healthcheck:
             disable: false
+
+    # ----------------------------------------
+    # ODOO Community
+    # Business tools for your company
+    # ----------------------------------------
+    odoo:
+        image: odoo:18
+        container_name: odoo
+        user: ${PUID}:${PGID}
+        tty: true
+        environment:
+            TZ: ${TZ}
+            HOST: odoo-postgresql
+            USER: ${ODOO_DB_USERNAME}
+            PASSWORD: ${ODOO_DB_PASSWORD}
+            PIP_BREAK_SYSTEM_PACKAGES: 1
+        networks:
+            - odoo
+            - traefik_proxy
+        ports:
+            - ${ODOO_PORT}:8069
+        volumes:
+            - /srv/docker/odoo/data:/var/lib/odoo
+            - /srv/docker/odoo/config:/etc/odoo
+            - /srv/docker/odoo/extra-addons:/mnt/extra-addons
+        command: >
+            sh -c "pip install --user python-jose && /entrypoint.sh odoo"
+        labels:
+            # -- traefik
+            traefik.enable: true
+            traefik.docker.network: traefik_proxy
+            traefik.http.routers.odoo.rule: Host(`odoo.${DOMAIN}`) || Host(`site-test.${DOMAIN}`)
+            traefik.http.routers.odoo.entrypoints: websecure
+            traefik.http.routers.odoo.tls.certresolver: myresolver
+            traefik.http.services.odoo.loadbalancer.server.port: 8069
+            traefik.http.routers.odoo.middlewares: crowdsec
+            # -- version monitoring
+            com.centurylinklabs.watchtower.enable: "true"
+        depends_on:
+            - odoo-postgresql
+
+    odoo-postgresql:
+        image: docker.io/library/postgres:16-alpine
+        container_name: odoo-postgresql
+        user: root
+        environment:
+            TZ: ${TZ}
+            POSTGRES_DB: ${ODOO_DB_DATABASE_NAME}
+            POSTGRES_USER: ${ODOO_DB_USERNAME}
+            POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD}
+            PGDATA: /var/lib/postgresql/data/pgdata
+        networks:
+            - odoo
+        ports:
+            - ${ODOO_POSTGRESQL_PORT}:5432
+        volumes:
+            - odoo_postgresql_data:/var/lib/postgresql/data
+            - odoo_postgresql_dumps:/tmp/dumps
+            - ../backups/scripts/postgres-backup.sh:/postgres-backup.sh:ro
+        labels:
+            docker-volume-backup.exec-label: odoo-postgresql
+            docker-volume-backup.archive-pre: sh -c '/postgres-backup.sh'
+        healthcheck:
+            test:
+                [
+                    "CMD-SHELL",
+                    "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}",
+                ]
+            start_period: 20s
+        restart: unless-stopped

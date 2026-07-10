@@ -3,6 +3,8 @@
 volumes:
     authentik_postgresql_dumps:
         external: true
+    odoo_postgresql_dumps:
+        external: true
     server_crowdsec_config:
         external: true
     server_crowdsec_data:
@@ -44,6 +46,7 @@ services:
             # backup
             - /srv/docker/rclone/config:/backup/rclone-config:ro
             # cloud
+            - odoo_postgresql_dumps:/backup/odoo-postgresql-dump:ro
             - /srv/docker/filebrowser-quantum/data:/backup/filebrowser-quantum-data:ro
             # dashboard
             - /srv/docker/homepage/config:/backup/homepage-config:ro

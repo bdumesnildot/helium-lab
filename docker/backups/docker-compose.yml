@@ -35,7 +35,7 @@ services:
             - docker_socket_proxy
         volumes:
             # -- backup config
-            - ./backup-volume-docker:/etc/dockervolumebackup/conf.d
+            - ./docker-volume-backup/services:/etc/dockervolumebackup/conf.d
 
             # -- services volumes to backup (sources)
             # auth
@@ -48,6 +48,7 @@ services:
             # cloud
             - odoo_postgresql_dumps:/backup/odoo-postgresql-dump:ro
             - /srv/docker/filebrowser-quantum/data:/backup/filebrowser-quantum-data:ro
+            - /srv/docker/actual-budget/data:/backup/actual-budget-data:ro
             # dashboard
             - /srv/docker/homepage/config:/backup/homepage-config:ro
             # devtools
@@ -84,6 +85,40 @@ services:
         restart: unless-stopped
 
     # ----------------------------------------
+    # DOCKER VOLUME BACKUP - ENVS
+    # Dedicated backup container for server .env files.
+    # Uses its own archive path so volumes and env backups are kept separate.
+    # ----------------------------------------
+    docker-volume-backup-envs:
+        image: offen/docker-volume-backup:latest
+        container_name: docker-volume-backup-envs
+        user: root
+        environment:
+            NOTIFICATION_LEVEL: info
+            GPG_PASSPHRASE: ${GPG_PASSPHRASE}
+            DOCKER_HOST: tcp://socket-proxy:${SOCKET_PROXY_PORT}
+            # NOTIFICATION_URLS: ${BACKUP_BACKUP_NOTIFICATION_URLS}
+        networks:
+            - docker_socket_proxy
+        volumes:
+            # -- backup config
+            - ./docker-volume-backup/server-envs:/etc/dockervolumebackup/conf.d
+
+            # -- env files staging directory
+            - ./.tmp/env-backups:/backup/server-envs:ro
+
+            # -- path to local backup (destination)
+            - ${LOCAL_BACKUPS_PATH}/server-env-backups:/archive
+        labels:
+            # -- CRON job for setting correct permissions on backup files after each backup run
+            ofelia.enabled: true
+            ofelia.job-exec.set-permission-envs.schedule: 0 4 * * *
+            ofelia.job-exec.set-permission-envs.command: chown -R ${PUID}:${PGID} /archive
+            # -- version monitoring
+            com.centurylinklabs.watchtower.enable: "true"
+        restart: unless-stopped
+
+    # ----------------------------------------
     # RCLONE
     # Rclone server for remote management of backups and other files
     # ----------------------------------------
@@ -99,6 +134,7 @@ services:
             - /srv/docker/rclone/config:/config/rclone
             # -- sources
             - ${LOCAL_BACKUPS_PATH}/server-docker-volume-backup:/data/src/local/server-docker-volume-backup:ro
+            - ${LOCAL_BACKUPS_PATH}/server-env-backups:/data/src/local/server-env-backups:ro
             - /mnt/das-cloud/documents:/data/src/das-cloud/documents:ro
             - /mnt/das-cloud/immich:/data/src/das-cloud/immich:ro
             # -- destinations
@@ -111,11 +147,13 @@ services:
         labels:
             # -- CRON job
             ofelia.enabled: true
-            # sync local docker volumes backup to das-cloud
-            ofelia.job-exec.sync-docker-volumes-backup.schedule: 15 4 * * *
-            ofelia.job-exec.sync-docker-volumes-backup.command: >
+            # sync local backups (volumes + envs) to das-cloud and ovh-s3
+            ofelia.job-exec.sync-backups.schedule: 15 4 * * *
+            ofelia.job-exec.sync-backups.command: >
                 sh -c "rclone sync /data/src/local/server-docker-volume-backup /data/dest/das-cloud/backups/server-docker-volume-backup --size-only --fast-list \
-                && rclone sync /data/src/local/server-docker-volume-backup ovh-s3-crypt:backups/server-docker-volume-backup --s3-storage-class=STANDARD_IA --size-only --fast-list --create-empty-src-dirs"
+                && rclone sync /data/src/local/server-docker-volume-backup ovh-s3-crypt:backups/server-docker-volume-backup --s3-storage-class=STANDARD_IA --size-only --fast-list --create-empty-src-dirs \
+                && rclone sync /data/src/local/server-env-backups /data/dest/das-cloud/backups/server-env-backups --size-only --fast-list \
+                && rclone sync /data/src/local/server-env-backups ovh-s3-crypt:backups/server-env-backups --s3-storage-class=STANDARD_IA --size-only --fast-list --create-empty-src-dirs"
             # sync das-cloud documents and photos to s3 object storage (4:30am every 3 days)
             ofelia.job-exec.sync-das-cloud-to-s3.schedule: 30 4 */3 * *
             ofelia.job-exec.sync-das-cloud-to-s3.command: >
@@ -152,4 +190,5 @@ services:
         restart: unless-stopped
         depends_on:
             - docker-volume-backup
+            - docker-volume-backup-envs
             - rclone

@@ -211,3 +211,32 @@ services:
                 ]
             start_period: 20s
         restart: unless-stopped
+
+    # ----------------------------------------
+    # ACTUAL BUDGET
+    #
+    # ----------------------------------------
+    actual-budget:
+        image: docker.io/actualbudget/actual-server:latest
+        container_name: actual-budget
+        user: ${PUID}:${PGID}
+        tty: true
+        environment:
+            TZ: ${TZ}
+        networks:
+            - traefik_proxy
+        ports:
+            - ${ACTUAL_BUDGET_PORT}:5006
+        volumes:
+            - /srv/docker/actual-budget/data:/data
+        labels:
+            # -- traefik
+            traefik.enable: true
+            traefik.http.routers.actual-budget.rule: Host(`budget.${DOMAIN}`)
+            traefik.http.routers.actual-budget.entrypoints: websecure
+            traefik.http.routers.actual-budget.tls.certresolver: myresolver
+            traefik.http.services.actual-budget.loadbalancer.server.port: 5006
+            # traefik.http.routers.actual-budget.middlewares: crowdsec
+            # -- version monitoring
+            com.centurylinklabs.watchtower.enable: "true"
+        restart: unless-stopped

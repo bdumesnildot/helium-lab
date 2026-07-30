@@ -135,10 +135,10 @@ services:
             # -- sources
             - ${LOCAL_BACKUPS_PATH}/server-docker-volume-backup:/data/src/local/server-docker-volume-backup:ro
             - ${LOCAL_BACKUPS_PATH}/server-env-backups:/data/src/local/server-env-backups:ro
-            - /mnt/das-cloud/documents:/data/src/das-cloud/documents:ro
-            - /mnt/das-cloud/immich:/data/src/das-cloud/immich:ro
+            - ${DAS_CLOUD_MOUNT_PATH}/documents:/data/src/das-cloud/documents:ro
+            - ${DAS_CLOUD_MOUNT_PATH}/immich:/data/src/das-cloud/immich:ro
             # -- destinations
-            - /mnt/das-cloud/backups:/data/dest/das-cloud/backups
+            - ${LOCAL_BACKUPS_PATH}:/data/dest/das-cloud/backups
         command: >
             rcd --rc-web-gui --rc-addr :5572
             --rc-user ${RCLONE_USER}

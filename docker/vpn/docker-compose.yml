@@ -55,6 +55,13 @@ services:
             traefik.http.routers.qbittorrent.tls.certresolver: myresolver
             traefik.http.services.qbittorrent.loadbalancer.server.port: 8888
             traefik.http.routers.qbittorrent.middlewares: authentik-auth
+            # -- brave
+            traefik.http.routers.brave.service: brave
+            traefik.http.routers.brave.rule: Host(`web.${DOMAIN}`)
+            traefik.http.routers.brave.entrypoints: websecure
+            traefik.http.routers.brave.tls.certresolver: myresolver
+            traefik.http.services.brave.loadbalancer.server.port: 3000
+            traefik.http.routers.brave.middlewares: authentik-auth
             # -- nzbget
             # traefik.http.routers.nzbget.service: nzbget
             # traefik.http.routers.nzbget.rule: Host(`nzbget.${DOMAIN}`)

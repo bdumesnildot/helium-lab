@@ -42,6 +42,33 @@ services:
         restart: unless-stopped
 
     # ----------------------------------------
+    # BRAVE
+    # Browser-in-a-box (Selkies-based GUI container) for isolated web browsing
+    # ----------------------------------------
+    brave:
+        image: lscr.io/linuxserver/brave:latest
+        container_name: brave
+        environment:
+            TZ: ${TZ}
+            PUID: ${PUID}
+            PGID: ${PGID}
+            PIXELFLUX_WAYLAND: "true"
+            DRINODE: /dev/dri/renderD128
+            DRI_NODE: /dev/dri/renderD128
+            RESTART_APP: "true"
+        network_mode: "container:gluetun" # see gluetun for traefik routing
+        volumes:
+            - /srv/docker/brave/config:/config
+            - ${BRAVE_DL_PATH}:/config/Downloads
+        devices:
+            - /dev/dri:/dev/dri
+        shm_size: 1gb
+        labels:
+            docker-volume-backup.stop-during-backup: brave-service
+            com.centurylinklabs.watchtower.enable: "true"
+        restart: unless-stopped
+
+    # ----------------------------------------
     # N8N
     # Workflow automation tool
     # ----------------------------------------

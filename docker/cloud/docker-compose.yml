@@ -179,6 +179,7 @@ services:
             traefik.http.routers.odoo.middlewares: crowdsec
             # -- version monitoring
             com.centurylinklabs.watchtower.enable: "true"
+        restart: unless-stopped
         depends_on:
             - odoo-postgresql
 
@@ -214,7 +215,7 @@ services:
 
     # ----------------------------------------
     # ACTUAL BUDGET
-    #
+    # Privacy-focused app for managing your finances
     # ----------------------------------------
     actual-budget:
         image: docker.io/actualbudget/actual-server:latest

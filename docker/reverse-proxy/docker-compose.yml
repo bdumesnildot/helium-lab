@@ -52,9 +52,9 @@ services:
             - --providers.docker.endpoint=tcp://socket-proxy:2375
             ## -- entrypoints
             - --entryPoints.web.address=:80
-            - --entryPoints.web.forwardedHeaders.trustedIPs=${TRUSTED_IPS} # (optional) forward headers on trusted IPs
+            - --entryPoints.web.forwardedHeaders.trustedIPs=${FORWARDED_HEADERS_TRUSTED_IPS} # (optional) forward headers on trusted IPs
             - --entryPoints.websecure.address=:443
-            - --entryPoints.websecure.forwardedHeaders.trustedIPs=${TRUSTED_IPS} # (optional) forward headers on trusted IPs
+            - --entryPoints.websecure.forwardedHeaders.trustedIPs=${FORWARDED_HEADERS_TRUSTED_IPS} # (optional) forward headers on trusted IPs
             ## -- tls certificates
             - --certificatesresolvers.myresolver.acme.email=${CERTS_EMAIL}
             - --certificatesresolvers.myresolver.acme.storage=letsencrypt/acme.json
@@ -87,8 +87,8 @@ services:
             traefik.http.middlewares.crowdsec.plugin.bouncer.enabled: true
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecmode: stream
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclhost: crowdsec:8080
-            traefik.http.middlewares.crowdsec.plugin.bouncer.whitelist: ${WHITELIST_IPS}
-            traefik.http.middlewares.crowdsec.plugin.bouncer.forwardedheaderstrustedips: ${TRUSTED_IPS}
+            traefik.http.middlewares.crowdsec.plugin.bouncer.clienttrustedips: ${CLIENT_TRUSTED_IPS}
+            traefik.http.middlewares.crowdsec.plugin.bouncer.forwardedheaderstrustedips: ${FORWARDED_HEADERS_TRUSTED_IPS}
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclapikey: ${CROWDSEC_TRAEFIK_API_KEY}
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecappsecenabled: true
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecappsechost: crowdsec:7422

@@ -4,6 +4,9 @@ volumes:
     server_traefik_logs:
         external: true
     server_goaccess_report:
+    beszel_data:
+    beszel_agent_data:
+    beszel_socket:
 
 networks:
     traefik_proxy:
@@ -43,34 +46,60 @@ services:
         restart: unless-stopped
 
     # ----------------------------------------
-    # DASHDOT
-    # monitoring tool that gathers system information
+    # BESZEL (hub)
+    # Lightweight server + Docker monitoring dashboard
+    #
+    # BESZEL (agent)
+    # Collects host + Docker container stats, reports to the hub via local unix socket
+    # NOTE: requires host network mode to read host network interface stats
+    # NOTE: KEY and TOKEN must be generated from the hub UI (Settings > Tokens
+    #       / Add System) and set in .env before this container will connect
     # ----------------------------------------
-    dashdot:
-        image: mauricenino/dashdot:latest
-        container_name: dashdot
-        user: ${PUID}:${PGID}
-        privileged: true
+    beszel:
+        image: henrygd/beszel:latest
+        container_name: beszel
         environment:
             TZ: ${TZ}
-            DASHDOT_WIDGET_LIST: "os,cpu,storage,ram,network"
-            DASHDOT_ALWAYS_SHOW_PERCENTAGES: true
+            APP_URL: https://beszel.${DOMAIN}
         networks:
             - traefik_proxy
         ports:
-            - ${DASHDOT_PORT}:3001
+            - ${BESZEL_PORT}:8090
         volumes:
-            - /:/mnt/host:ro
+            - beszel_data:/beszel_data
+            - beszel_socket:/beszel_socket
         labels:
             traefik.enable: true
             traefik.docker.network: traefik_proxy
-            traefik.http.routers.dashdot.rule: Host(`dashdot.${DOMAIN}`)
-            traefik.http.routers.dashdot.entrypoints: websecure
-            traefik.http.routers.dashdot.tls.certresolver: myresolver
-            traefik.http.routers.dashdot.middlewares: crowdsec, authentik-auth
+            traefik.http.routers.beszel.rule: Host(`beszel.${DOMAIN}`)
+            traefik.http.routers.beszel.entrypoints: websecure
+            traefik.http.routers.beszel.tls.certresolver: myresolver
+            traefik.http.routers.beszel.middlewares: crowdsec, authentik-auth
+            # -- backup
+            docker-volume-backup.stop-during-backup: beszel-service
             # -- version monitoring
             com.centurylinklabs.watchtower.enable: "true"
         restart: unless-stopped
+
+    beszel-agent:
+        image: henrygd/beszel-agent:latest
+        container_name: beszel-agent
+        network_mode: host
+        environment:
+            LISTEN: /beszel_socket/beszel.sock
+            HUB_URL: beszel:${BESZEL_PORT}
+            TOKEN: ${BESZEL_AGENT_TOKEN}
+            KEY: ${BESZEL_AGENT_KEY}
+        volumes:
+            - beszel_agent_data:/var/lib/beszel-agent
+            - beszel_socket:/beszel_socket
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+        labels:
+            # -- version monitoring
+            com.centurylinklabs.watchtower.enable: "true"
+        restart: unless-stopped
+        depends_on:
+            - beszel
 
     # ----------------------------------------
     # GOACCESS

@@ -5,5 +5,5 @@ log-format COMBINED
 log-file /srv/logs/access.log
 output /srv/report/report.html
 real-time-html true
-ws-url wss://monitor.${DOMAIN}:443/ws
+ws-url wss://goaccess.${DOMAIN}:443/ws
 port 7890

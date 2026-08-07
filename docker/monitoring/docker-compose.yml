@@ -51,9 +51,6 @@ services:
     #
     # BESZEL (agent)
     # Collects host + Docker container stats, reports to the hub via local unix socket
-    # NOTE: requires host network mode to read host network interface stats
-    # NOTE: KEY and TOKEN must be generated from the hub UI (Settings > Tokens
-    #       / Add System) and set in .env before this container will connect
     # ----------------------------------------
     beszel:
         image: henrygd/beszel:latest
@@ -82,9 +79,21 @@ services:
         restart: unless-stopped
 
     beszel-agent:
-        image: henrygd/beszel-agent:latest
+        image: henrygd/beszel-agent-intel
         container_name: beszel-agent
         network_mode: host
+        devices:
+            - ${BESZEL_DEVICE_SDA}:/dev/sda
+            - ${BESZEL_DEVICE_SDB}:/dev/sdb
+            - ${BESZEL_DEVICE_NVME0}:/dev/nvme0n1
+            - ${BESZEL_DEVICE_NVME0_CTRL}:/dev/nvme0
+            - ${BESZEL_DEVICE_NVME1}:/dev/nvme1n1
+            - ${BESZEL_DEVICE_NVME1_CTRL}:/dev/nvme1
+            - ${BESZEL_DEVICE_DRI}:/dev/dri/card0
+        cap_add:
+            - SYS_RAWIO
+            - SYS_ADMIN
+            - CAP_PERFMON
         environment:
             LISTEN: /beszel_socket/beszel.sock
             HUB_URL: beszel:${BESZEL_PORT}
@@ -94,6 +103,10 @@ services:
             - beszel_agent_data:/var/lib/beszel-agent
             - beszel_socket:/beszel_socket
             - /var/run/docker.sock:/var/run/docker.sock:ro
+            - ${BESZEL_MOUNT_SSD2}:/extra-filesystems/nvme1n1p1__SSD2:ro
+            - ${BESZEL_MOUNT_DAS_CLOUD}:/extra-filesystems/sda1__DAS-Cloud:ro
+            - ${BESZEL_MOUNT_DAS_MEDIA}:/extra-filesystems/sda2__DAS-Media:ro
+            - ${BESZEL_MOUNT_EXT_MEDIA}:/extra-filesystems/sdb1__Ext-Media:ro
         labels:
             # -- version monitoring
             com.centurylinklabs.watchtower.enable: "true"
@@ -136,7 +149,7 @@ services:
         labels:
             traefik.enable: true
             traefik.docker.network: traefik_proxy
-            traefik.http.routers.goaccess.rule: Host(`monitor.${DOMAIN}`)
+            traefik.http.routers.goaccess.rule: Host(`goaccess.${DOMAIN}`)
             traefik.http.routers.goaccess.entrypoints: websecure
             traefik.http.routers.goaccess.tls.certresolver: myresolver
             traefik.http.routers.goaccess.middlewares: crowdsec, authentik-auth

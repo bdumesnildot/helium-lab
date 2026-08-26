@@ -49,6 +49,7 @@ services:
             - odoo_postgresql_dumps:/backup/odoo-postgresql-dump:ro
             - /srv/docker/filebrowser-quantum/data:/backup/filebrowser-quantum-data:ro
             - /srv/docker/actual-budget/data:/backup/actual-budget-data:ro
+            - /srv/docker/vaultwarden/data:/backup/vaultwarden-data:ro
             # dashboard
             - /srv/docker/homepage/config:/backup/homepage-config:ro
             # devtools

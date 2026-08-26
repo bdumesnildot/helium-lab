@@ -241,3 +241,53 @@ services:
             # -- version monitoring
             com.centurylinklabs.watchtower.enable: "true"
         restart: unless-stopped
+
+    # ----------------------------------------
+    # VAULTWARDEN
+    # Self-hosted password manager, Bitwarden-compatible server implementation
+    # ----------------------------------------
+    vaultwarden:
+        image: vaultwarden/server:latest
+        container_name: vaultwarden
+        user: ${PUID}:${PGID}
+        environment:
+            DOMAIN: https://vault.${DOMAIN}
+            SIGNUPS_ALLOWED: false
+            WEBSOCKET_ENABLED: true
+            ADMIN_TOKEN: ${VAULTWARDEN_ADMIN_TOKEN}
+            # -- SMTP (invites / 2FA emails)
+            SMTP_HOST: ${VAULTWARDEN_SMTP_HOST}
+            SMTP_PORT: ${VAULTWARDEN_SMTP_PORT}
+            SMTP_SECURITY: starttls
+            SMTP_USERNAME: ${VAULTWARDEN_SMTP_USERNAME}
+            SMTP_PASSWORD: ${VAULTWARDEN_SMTP_PASSWORD}
+            SMTP_FROM: ${VAULTWARDEN_SMTP_FROM}
+            # -- SSO (Authentik OIDC)
+            SSO_ENABLED: false
+            # SSO_ONLY: false
+            # SSO_AUTHORITY: ${VAULTWARDEN_SSO_AUTHORITY_URL}
+            # SSO_CLIENT_ID: ${VAULTWARDEN_SSO_CLIENT_ID}
+            # SSO_CLIENT_SECRET: ${VAULTWARDEN_SSO_CLIENT_SECRET}
+            # SSO_SCOPES: "email profile offline_access"
+            # SSO_ALLOW_UNKNOWN_EMAIL_VERIFICATION: false
+            # SSO_CLIENT_CACHE_EXPIRATION: 0
+            # SSO_SIGNUPS_MATCH_EMAIL: true
+        networks:
+            - traefik_proxy
+        ports:
+            - ${VAULTWARDEN_PORT}:80
+        volumes:
+            - /srv/docker/vaultwarden/data:/data
+        labels:
+            # -- traefik
+            traefik.enable: true
+            traefik.http.routers.vaultwarden.rule: Host(`vault.${DOMAIN}`)
+            traefik.http.routers.vaultwarden.entrypoints: websecure
+            traefik.http.routers.vaultwarden.tls.certresolver: myresolver
+            traefik.http.services.vaultwarden.loadbalancer.server.port: 80
+            traefik.http.routers.vaultwarden.middlewares: crowdsec
+            # -- backup
+            docker-volume-backup.stop-during-backup: vaultwarden-service
+            # -- version monitoring
+            com.centurylinklabs.watchtower.enable: "true"
+        restart: unless-stopped

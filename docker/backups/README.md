@@ -142,6 +142,12 @@ services:
       - docker-volume-backup.stop-during-backup=authentik-postgresql-service
 ```
 
+## Disabling a Backup
+
+Move its config file to `docker-volume-backup/services/standby/` and comment out its mount in `docker-compose.yml`.
+
+> **Do not comment out the lines of a config file.** Every file in `services/` is loaded as a schedule (sub-folders are skipped). An empty file falls back to the defaults, which back up all of `/backup`.
+
 ## Configuration Reference
 
 ### Essential Variables

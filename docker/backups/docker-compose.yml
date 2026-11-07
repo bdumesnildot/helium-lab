@@ -3,8 +3,8 @@
 volumes:
     authentik_postgresql_dumps:
         external: true
-    odoo_postgresql_dumps:
-        external: true
+    # [STANDBY] odoo_postgresql_dumps:
+    #     external: true
     server_crowdsec_config:
         external: true
     server_crowdsec_data:
@@ -46,19 +46,17 @@ services:
             # backup
             - /srv/docker/rclone/config:/backup/rclone-config:ro
             # cloud
-            - odoo_postgresql_dumps:/backup/odoo-postgresql-dump:ro
             - /srv/docker/filebrowser-quantum/data:/backup/filebrowser-quantum-data:ro
             - /srv/docker/actual-budget/data:/backup/actual-budget-data:ro
-            - /srv/docker/vaultwarden/data:/backup/vaultwarden-data:ro
+            # [STANDBY] - odoo_postgresql_dumps:/backup/odoo-postgresql-dump:ro
+            # [STANDBY] - /srv/docker/vaultwarden/data:/backup/vaultwarden-data:ro
             # dashboard
-            - /srv/docker/homepage/config:/backup/homepage-config:ro
+            # [STANDBY] - /srv/docker/homepage/config:/backup/homepage-config:ro
             # devtools
-            - /srv/docker/opencode/config/:/backup/opencode-config:ro
-            - /srv/docker/opencode/data/:/backup/opencode-data:ro
-            - /srv/docker/obsidian-livesync/etc:/backup/obsidian-livesync-etc:ro
-            - /srv/docker/obsidian-livesync/data:/backup/obsidian-livesync-data:ro
+            # [STANDBY] - /srv/docker/obsidian-livesync/etc:/backup/obsidian-livesync-etc:ro
+            # [STANDBY] - /srv/docker/obsidian-livesync/data:/backup/obsidian-livesync-data:ro
             # domotic
-            - /srv/docker/home-assistant/data:/backup/home-assistant-data:ro
+            # [STANDBY] - /srv/docker/home-assistant/data:/backup/home-assistant-data:ro
             # downloads
             - /srv/docker/qbittorrent/config/:/backup/qbittorrent-config:ro
             # monitoring

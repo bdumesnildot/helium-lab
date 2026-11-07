@@ -1,109 +1,112 @@
-# Domotic
+# DOMOTIC
+#
+# [STANDBY 2026-11-07] Whole stack not in use.
+# To restore: uncomment this file and add "domotic" to STACKS in the Makefile.
 
-networks:
-    traefik_proxy:
-        external: true
-    domotic_internal:
+# networks:
+#     traefik_proxy:
+#         external: true
+#     domotic_internal:
 
-services:
-    # ----------------------------------------
-    # HOME ASSISTANT
-    # Home automation platform that puts local control and privacy first
-    # --
-    # HACS (Home Assistant Community Store) refer to https://hacs.xyz
-    # Auth OICD refer to https://github.com/cavefire/hass-openid
-    # ----------------------------------------
-    homeassistant:
-        image: lscr.io/linuxserver/homeassistant:latest
-        container_name: homeassistant
-        environment:
-            - TZ=${TZ}
-            - PUID=${PUID}
-            - PGID=${PGID}
-        networks:
-            - traefik_proxy
-            - domotic_internal
-        # network_mode: host # uncomment this and comment networks if you need devices discovery (broadcast, mDNS, SSDP, etc.)
-        ports:
-            - ${HOME_ASSISTANT_PORT}:8123
-        volumes:
-            - /srv/docker/home-assistant/data:/config
-        # devices:
-        # - /path/to/device:/path/to/device # add zigbee usb stick here if you have one
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.homeassistant.rule: Host(`hass.${DOMAIN}`)
-            traefik.http.routers.homeassistant.entrypoints: websecure
-            traefik.http.routers.homeassistant.tls.certresolver: myresolver
-            traefik.http.routers.homeassistant.middlewares: crowdsec
-            traefik.http.services.homeassistant.loadbalancer.server.port: 8123
-            # -- backup
-            docker-volume-backup.stop-during-backup: homeassistant-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        depends_on:
-            mosquitto:
-                condition: service_healthy
-            zigbee2mqtt:
-                condition: service_started
-        restart: unless-stopped
+# services:
+#     # ----------------------------------------
+#     # HOME ASSISTANT
+#     # Home automation platform that puts local control and privacy first
+#     # --
+#     # HACS (Home Assistant Community Store) refer to https://hacs.xyz
+#     # Auth OICD refer to https://github.com/cavefire/hass-openid
+#     # ----------------------------------------
+#     homeassistant:
+#         image: lscr.io/linuxserver/homeassistant:latest
+#         container_name: homeassistant
+#         environment:
+#             - TZ=${TZ}
+#             - PUID=${PUID}
+#             - PGID=${PGID}
+#         networks:
+#             - traefik_proxy
+#             - domotic_internal
+#         # network_mode: host # uncomment this and comment networks if you need devices discovery (broadcast, mDNS, SSDP, etc.)
+#         ports:
+#             - ${HOME_ASSISTANT_PORT}:8123
+#         volumes:
+#             - /srv/docker/home-assistant/data:/config
+#         # devices:
+#         # - /path/to/device:/path/to/device # add zigbee usb stick here if you have one
+#         labels:
+#             # -- traefik
+#             traefik.enable: true
+#             traefik.docker.network: traefik_proxy
+#             traefik.http.routers.homeassistant.rule: Host(`hass.${DOMAIN}`)
+#             traefik.http.routers.homeassistant.entrypoints: websecure
+#             traefik.http.routers.homeassistant.tls.certresolver: myresolver
+#             traefik.http.routers.homeassistant.middlewares: crowdsec
+#             traefik.http.services.homeassistant.loadbalancer.server.port: 8123
+#             # -- backup
+#             docker-volume-backup.stop-during-backup: homeassistant-service
+#             # -- version monitoring
+#             com.centurylinklabs.watchtower.enable: "true"
+#         depends_on:
+#             mosquitto:
+#                 condition: service_healthy
+#             zigbee2mqtt:
+#                 condition: service_started
+#         restart: unless-stopped
 
-    # ----------------------------------------
-    # MOSQUITTO
-    # Message broker that implements the MQTT protocol
-    # ----------------------------------------
-    mosquitto:
-        image: eclipse-mosquitto:latest
-        container_name: mosquitto
-        user: ${PUID}:${PGID}
-        environment:
-            - TZ=${TZ}
-            - MQTT_USER=${MQTT_USER}
-            - MQTT_PASSWORD=${MQTT_PASSWORD}
-        networks:
-            - domotic_internal
-        ports:
-            - ${MOSQUITTO_MQTT_PORT}:1883 # Standard MQTT protocol
-            - ${MOSQUITTO_MQTT_WS_PORT}:9001 # MQTT over WebSocket
-        volumes:
-            - /srv/docker/mosquitto/config:/mosquitto/config
-            - /srv/docker/mosquitto/data:/mosquitto/data
-            - /srv/docker/mosquitto/log:/mosquitto/log
-            # Generate config file from env credentials
-            - ./mosquitto/entrypoint.sh:/entrypoint.sh:ro
-        entrypoint: ["/bin/sh", "/entrypoint.sh"]
-        healthcheck:
-            test: ["CMD", "nc", "-z", "localhost", "1883"]
-            interval: 10s
-            timeout: 5s
-            retries: 5
-        restart: unless-stopped
+#     # ----------------------------------------
+#     # MOSQUITTO
+#     # Message broker that implements the MQTT protocol
+#     # ----------------------------------------
+#     mosquitto:
+#         image: eclipse-mosquitto:latest
+#         container_name: mosquitto
+#         user: ${PUID}:${PGID}
+#         environment:
+#             - TZ=${TZ}
+#             - MQTT_USER=${MQTT_USER}
+#             - MQTT_PASSWORD=${MQTT_PASSWORD}
+#         networks:
+#             - domotic_internal
+#         ports:
+#             - ${MOSQUITTO_MQTT_PORT}:1883 # Standard MQTT protocol
+#             - ${MOSQUITTO_MQTT_WS_PORT}:9001 # MQTT over WebSocket
+#         volumes:
+#             - /srv/docker/mosquitto/config:/mosquitto/config
+#             - /srv/docker/mosquitto/data:/mosquitto/data
+#             - /srv/docker/mosquitto/log:/mosquitto/log
+#             # Generate config file from env credentials
+#             - ./mosquitto/entrypoint.sh:/entrypoint.sh:ro
+#         entrypoint: ["/bin/sh", "/entrypoint.sh"]
+#         healthcheck:
+#             test: ["CMD", "nc", "-z", "localhost", "1883"]
+#             interval: 10s
+#             timeout: 5s
+#             retries: 5
+#         restart: unless-stopped
 
-    # ----------------------------------------
-    # ZIGBEE2MQTT
-    # Zigbee to MQTT bridge, get rid of your zigbee bridges and use your zigbee devices with MQTT and whatever smart home platform you want
-    # ----------------------------------------
-    zigbee2mqtt:
-        image: koenkk/zigbee2mqtt
-        container_name: zigbee2mqtt
-        user: ${PUID}:${PGID}
-        environment:
-            - TZ=${TZ}
-            - ZIGBEE2MQTT_MQTT_SERVER=mqtt://mosquitto
-            - ZIGBEE2MQTT_MQTT_USER=${MQTT_USER}
-            - ZIGBEE2MQTT_MQTT_PASSWORD=${MQTT_PASSWORD}
-        networks:
-            - domotic_internal
-        ports:
-            - ${ZIGBEE2MQTT_PORT}:8080
-        volumes:
-            - /srv/docker/zigbee2mqtt/data:/app/data
-            # - /run/udev:/run/udev:ro # Zigbee USB
-        # devices:
-        #     - ${ZIGBEE_DEVICE}:/dev/ttyACM0
-        depends_on:
-            mosquitto:
-                condition: service_healthy
-        restart: unless-stopped
+#     # ----------------------------------------
+#     # ZIGBEE2MQTT
+#     # Zigbee to MQTT bridge, get rid of your zigbee bridges and use your zigbee devices with MQTT and whatever smart home platform you want
+#     # ----------------------------------------
+#     zigbee2mqtt:
+#         image: koenkk/zigbee2mqtt
+#         container_name: zigbee2mqtt
+#         user: ${PUID}:${PGID}
+#         environment:
+#             - TZ=${TZ}
+#             - ZIGBEE2MQTT_MQTT_SERVER=mqtt://mosquitto
+#             - ZIGBEE2MQTT_MQTT_USER=${MQTT_USER}
+#             - ZIGBEE2MQTT_MQTT_PASSWORD=${MQTT_PASSWORD}
+#         networks:
+#             - domotic_internal
+#         ports:
+#             - ${ZIGBEE2MQTT_PORT}:8080
+#         volumes:
+#             - /srv/docker/zigbee2mqtt/data:/app/data
+#             # - /run/udev:/run/udev:ro # Zigbee USB
+#         # devices:
+#         #     - ${ZIGBEE_DEVICE}:/dev/ttyACM0
+#         depends_on:
+#             mosquitto:
+#                 condition: service_healthy
+#         restart: unless-stopped

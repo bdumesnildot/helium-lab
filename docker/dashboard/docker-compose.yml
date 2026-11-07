@@ -1,41 +1,44 @@
+# DASHBOARD
 #
+# [STANDBY 2026-11-07] Whole stack not in use.
+# To restore: uncomment this file and add "dashboard" to STACKS in the Makefile.
 
-networks:
-    traefik_proxy:
-        external: true
-    docker_socket_proxy:
-        external: true
+# networks:
+#     traefik_proxy:
+#         external: true
+#     docker_socket_proxy:
+#         external: true
 
-services:
-    # ----------------------------------------
-    # HOMEPAGE
-    # Dashboard for self-hosted services
-    # ----------------------------------------
-    homepage:
-        image: ghcr.io/gethomepage/homepage:latest
-        container_name: homepage
-        environment:
-            HOMEPAGE_ALLOWED_HOSTS: localhost,127.0.0.1,home.${DOMAIN}
-            PUID: ${PUID}
-            PGID: ${PGID}
-        networks:
-            - traefik_proxy
-            - docker_socket_proxy
-        ports:
-            - ${HOMEPAGE_PORT}:3000
-        volumes:
-            - /srv/docker/homepage/config:/app/config
-            - /srv/docker/homepage/images:/app/public/images
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.homepage.rule: Host(`home.${DOMAIN}`)
-            traefik.http.routers.homepage.entrypoints: websecure
-            traefik.http.routers.homepage.tls.certresolver: myresolver
-            traefik.http.routers.homepage.middlewares: authentik-auth
-            # -- backup
-            docker-volume-backup.stop-during-backup: homepage-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+# services:
+#     # ----------------------------------------
+#     # HOMEPAGE
+#     # Dashboard for self-hosted services
+#     # ----------------------------------------
+#     homepage:
+#         image: ghcr.io/gethomepage/homepage:latest
+#         container_name: homepage
+#         environment:
+#             HOMEPAGE_ALLOWED_HOSTS: localhost,127.0.0.1,home.${DOMAIN}
+#             PUID: ${PUID}
+#             PGID: ${PGID}
+#         networks:
+#             - traefik_proxy
+#             - docker_socket_proxy
+#         ports:
+#             - ${HOMEPAGE_PORT}:3000
+#         volumes:
+#             - /srv/docker/homepage/config:/app/config
+#             - /srv/docker/homepage/images:/app/public/images
+#         labels:
+#             # -- traefik
+#             traefik.enable: true
+#             traefik.docker.network: traefik_proxy
+#             traefik.http.routers.homepage.rule: Host(`home.${DOMAIN}`)
+#             traefik.http.routers.homepage.entrypoints: websecure
+#             traefik.http.routers.homepage.tls.certresolver: myresolver
+#             traefik.http.routers.homepage.middlewares: authentik-auth
+#             # -- backup
+#             docker-volume-backup.stop-during-backup: homepage-service
+#             # -- version monitoring
+#             com.centurylinklabs.watchtower.enable: "true"
+#         restart: unless-stopped

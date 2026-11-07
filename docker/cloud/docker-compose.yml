@@ -3,15 +3,16 @@
 volumes:
     immich_machine_learning_model_cache:
     immich_postgresql_data:
-    odoo_postgresql_data:
-    odoo_postgresql_dumps:
-        external: true
+    # [STANDBY] odoo volumes
+    # odoo_postgresql_data:
+    # odoo_postgresql_dumps:
+    #     external: true
 
 networks:
     traefik_proxy:
         external: true
     immich:
-    odoo:
+    # [STANDBY] odoo:
 
 services:
     # ----------------------------------------
@@ -145,73 +146,74 @@ services:
     # ----------------------------------------
     # ODOO Community
     # Business tools for your company
+    # [STANDBY 2026-11-07] Not in use. Uncomment the block below to restore.
     # ----------------------------------------
-    odoo:
-        image: odoo:18
-        container_name: odoo
-        user: ${PUID}:${PGID}
-        tty: true
-        environment:
-            TZ: ${TZ}
-            HOST: odoo-postgresql
-            USER: ${ODOO_DB_USERNAME}
-            PASSWORD: ${ODOO_DB_PASSWORD}
-            PIP_BREAK_SYSTEM_PACKAGES: 1
-        networks:
-            - odoo
-            - traefik_proxy
-        ports:
-            - ${ODOO_PORT}:8069
-        volumes:
-            - /srv/docker/odoo/data:/var/lib/odoo
-            - /srv/docker/odoo/config:/etc/odoo
-            - /srv/docker/odoo/extra-addons:/mnt/extra-addons
-        command: >
-            sh -c "pip install --user python-jose && /entrypoint.sh odoo"
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.odoo.rule: Host(`odoo.${DOMAIN}`) || Host(`site-test.${DOMAIN}`)
-            traefik.http.routers.odoo.entrypoints: websecure
-            traefik.http.routers.odoo.tls.certresolver: myresolver
-            traefik.http.services.odoo.loadbalancer.server.port: 8069
-            traefik.http.routers.odoo.middlewares: crowdsec
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
-        depends_on:
-            - odoo-postgresql
+    # odoo:
+    #     image: odoo:18
+    #     container_name: odoo
+    #     user: ${PUID}:${PGID}
+    #     tty: true
+    #     environment:
+    #         TZ: ${TZ}
+    #         HOST: odoo-postgresql
+    #         USER: ${ODOO_DB_USERNAME}
+    #         PASSWORD: ${ODOO_DB_PASSWORD}
+    #         PIP_BREAK_SYSTEM_PACKAGES: 1
+    #     networks:
+    #         - odoo
+    #         - traefik_proxy
+    #     ports:
+    #         - ${ODOO_PORT}:8069
+    #     volumes:
+    #         - /srv/docker/odoo/data:/var/lib/odoo
+    #         - /srv/docker/odoo/config:/etc/odoo
+    #         - /srv/docker/odoo/extra-addons:/mnt/extra-addons
+    #     command: >
+    #         sh -c "pip install --user python-jose && /entrypoint.sh odoo"
+    #     labels:
+    #         # -- traefik
+    #         traefik.enable: true
+    #         traefik.docker.network: traefik_proxy
+    #         traefik.http.routers.odoo.rule: Host(`odoo.${DOMAIN}`) || Host(`site-test.${DOMAIN}`)
+    #         traefik.http.routers.odoo.entrypoints: websecure
+    #         traefik.http.routers.odoo.tls.certresolver: myresolver
+    #         traefik.http.services.odoo.loadbalancer.server.port: 8069
+    #         traefik.http.routers.odoo.middlewares: crowdsec
+    #         # -- version monitoring
+    #         com.centurylinklabs.watchtower.enable: "true"
+    #     restart: unless-stopped
+    #     depends_on:
+    #         - odoo-postgresql
 
-    odoo-postgresql:
-        image: docker.io/library/postgres:16-alpine
-        container_name: odoo-postgresql
-        user: root
-        environment:
-            TZ: ${TZ}
-            POSTGRES_DB: ${ODOO_DB_DATABASE_NAME}
-            POSTGRES_USER: ${ODOO_DB_USERNAME}
-            POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD}
-            PGDATA: /var/lib/postgresql/data/pgdata
-        networks:
-            - odoo
-        ports:
-            - ${ODOO_POSTGRESQL_PORT}:5432
-        volumes:
-            - odoo_postgresql_data:/var/lib/postgresql/data
-            - odoo_postgresql_dumps:/tmp/dumps
-            - ../backups/scripts/postgres-backup.sh:/postgres-backup.sh:ro
-        labels:
-            docker-volume-backup.exec-label: odoo-postgresql
-            docker-volume-backup.archive-pre: sh -c '/postgres-backup.sh'
-        healthcheck:
-            test:
-                [
-                    "CMD-SHELL",
-                    "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}",
-                ]
-            start_period: 20s
-        restart: unless-stopped
+    # odoo-postgresql:
+    #     image: docker.io/library/postgres:16-alpine
+    #     container_name: odoo-postgresql
+    #     user: root
+    #     environment:
+    #         TZ: ${TZ}
+    #         POSTGRES_DB: ${ODOO_DB_DATABASE_NAME}
+    #         POSTGRES_USER: ${ODOO_DB_USERNAME}
+    #         POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD}
+    #         PGDATA: /var/lib/postgresql/data/pgdata
+    #     networks:
+    #         - odoo
+    #     ports:
+    #         - ${ODOO_POSTGRESQL_PORT}:5432
+    #     volumes:
+    #         - odoo_postgresql_data:/var/lib/postgresql/data
+    #         - odoo_postgresql_dumps:/tmp/dumps
+    #         - ../backups/scripts/postgres-backup.sh:/postgres-backup.sh:ro
+    #     labels:
+    #         docker-volume-backup.exec-label: odoo-postgresql
+    #         docker-volume-backup.archive-pre: sh -c '/postgres-backup.sh'
+    #     healthcheck:
+    #         test:
+    #             [
+    #                 "CMD-SHELL",
+    #                 "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}",
+    #             ]
+    #         start_period: 20s
+    #     restart: unless-stopped
 
     # ----------------------------------------
     # ACTUAL BUDGET
@@ -245,49 +247,50 @@ services:
     # ----------------------------------------
     # VAULTWARDEN
     # Self-hosted password manager, Bitwarden-compatible server implementation
+    # [STANDBY 2026-11-07] Not in use. Uncomment the block below to restore.
     # ----------------------------------------
-    vaultwarden:
-        image: vaultwarden/server:latest
-        container_name: vaultwarden
-        user: ${PUID}:${PGID}
-        environment:
-            DOMAIN: https://vault.${DOMAIN}
-            SIGNUPS_ALLOWED: false
-            WEBSOCKET_ENABLED: true
-            ADMIN_TOKEN: ${VAULTWARDEN_ADMIN_TOKEN}
-            # -- SMTP (invites / 2FA emails)
-            SMTP_HOST: ${VAULTWARDEN_SMTP_HOST}
-            SMTP_PORT: ${VAULTWARDEN_SMTP_PORT}
-            SMTP_SECURITY: starttls
-            SMTP_USERNAME: ${VAULTWARDEN_SMTP_USERNAME}
-            SMTP_PASSWORD: ${VAULTWARDEN_SMTP_PASSWORD}
-            SMTP_FROM: ${VAULTWARDEN_SMTP_FROM}
-            # -- SSO (Authentik OIDC)
-            SSO_ENABLED: false
-            # SSO_ONLY: false
-            # SSO_AUTHORITY: ${VAULTWARDEN_SSO_AUTHORITY_URL}
-            # SSO_CLIENT_ID: ${VAULTWARDEN_SSO_CLIENT_ID}
-            # SSO_CLIENT_SECRET: ${VAULTWARDEN_SSO_CLIENT_SECRET}
-            # SSO_SCOPES: "email profile offline_access"
-            # SSO_ALLOW_UNKNOWN_EMAIL_VERIFICATION: false
-            # SSO_CLIENT_CACHE_EXPIRATION: 0
-            # SSO_SIGNUPS_MATCH_EMAIL: true
-        networks:
-            - traefik_proxy
-        ports:
-            - ${VAULTWARDEN_PORT}:80
-        volumes:
-            - /srv/docker/vaultwarden/data:/data
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.http.routers.vaultwarden.rule: Host(`vault.${DOMAIN}`)
-            traefik.http.routers.vaultwarden.entrypoints: websecure
-            traefik.http.routers.vaultwarden.tls.certresolver: myresolver
-            traefik.http.services.vaultwarden.loadbalancer.server.port: 80
-            traefik.http.routers.vaultwarden.middlewares: crowdsec
-            # -- backup
-            docker-volume-backup.stop-during-backup: vaultwarden-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+    # vaultwarden:
+    #     image: vaultwarden/server:latest
+    #     container_name: vaultwarden
+    #     user: ${PUID}:${PGID}
+    #     environment:
+    #         DOMAIN: https://vault.${DOMAIN}
+    #         SIGNUPS_ALLOWED: false
+    #         WEBSOCKET_ENABLED: true
+    #         ADMIN_TOKEN: ${VAULTWARDEN_ADMIN_TOKEN}
+    #         # -- SMTP (invites / 2FA emails)
+    #         SMTP_HOST: ${VAULTWARDEN_SMTP_HOST}
+    #         SMTP_PORT: ${VAULTWARDEN_SMTP_PORT}
+    #         SMTP_SECURITY: starttls
+    #         SMTP_USERNAME: ${VAULTWARDEN_SMTP_USERNAME}
+    #         SMTP_PASSWORD: ${VAULTWARDEN_SMTP_PASSWORD}
+    #         SMTP_FROM: ${VAULTWARDEN_SMTP_FROM}
+    #         # -- SSO (Authentik OIDC)
+    #         SSO_ENABLED: false
+    #         # SSO_ONLY: false
+    #         # SSO_AUTHORITY: ${VAULTWARDEN_SSO_AUTHORITY_URL}
+    #         # SSO_CLIENT_ID: ${VAULTWARDEN_SSO_CLIENT_ID}
+    #         # SSO_CLIENT_SECRET: ${VAULTWARDEN_SSO_CLIENT_SECRET}
+    #         # SSO_SCOPES: "email profile offline_access"
+    #         # SSO_ALLOW_UNKNOWN_EMAIL_VERIFICATION: false
+    #         # SSO_CLIENT_CACHE_EXPIRATION: 0
+    #         # SSO_SIGNUPS_MATCH_EMAIL: true
+    #     networks:
+    #         - traefik_proxy
+    #     ports:
+    #         - ${VAULTWARDEN_PORT}:80
+    #     volumes:
+    #         - /srv/docker/vaultwarden/data:/data
+    #     labels:
+    #         # -- traefik
+    #         traefik.enable: true
+    #         traefik.http.routers.vaultwarden.rule: Host(`vault.${DOMAIN}`)
+    #         traefik.http.routers.vaultwarden.entrypoints: websecure
+    #         traefik.http.routers.vaultwarden.tls.certresolver: myresolver
+    #         traefik.http.services.vaultwarden.loadbalancer.server.port: 80
+    #         traefik.http.routers.vaultwarden.middlewares: crowdsec
+    #         # -- backup
+    #         docker-volume-backup.stop-during-backup: vaultwarden-service
+    #         # -- version monitoring
+    #         com.centurylinklabs.watchtower.enable: "true"
+    #     restart: unless-stopped

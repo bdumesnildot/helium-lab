@@ -18,10 +18,12 @@ COMPOSE_FILE   := docker-compose.yml
 # Stacks in boot order (left → right). Shutdown is reversed automatically.
 # To add a new stack, just append its name here — per-stack targets are
 # generated automatically (up-<stack>, down-<stack>, restart-<stack>, …).
-STACKS := docker-utils reverse-proxy vpn auth domotic cloud streaming downloads devtools monitoring backups
+# [STANDBY] Stacks not in use: domotic, dashboard (see README).
+STACKS := docker-utils reverse-proxy vpn auth cloud streaming downloads devtools monitoring backups
 
 # External volumes required by the stacks
-VOLUMES := server_crowdsec_config server_crowdsec_data server_traefik_logs authentik_postgresql_dumps immich_postgresql_dumps n8n_postgresql_dumps odoo_postgresql_dumps
+# [STANDBY] odoo_postgresql_dumps removed from the list so `make clean` keeps its data.
+VOLUMES := server_crowdsec_config server_crowdsec_data server_traefik_logs authentik_postgresql_dumps immich_postgresql_dumps n8n_postgresql_dumps
 
 # External networks required by the stacks
 NETWORKS := docker_socket_proxy traefik_proxy

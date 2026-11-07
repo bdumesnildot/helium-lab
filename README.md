@@ -15,7 +15,6 @@ This home server setup provides a collection of self-hosted services for media s
 | **Auth** | [Authentik](https://goauthentik.io/) | Identity provider & SSO |
 | **Cloud** | [Immich](https://immich.app/) | Photo/video backup solution |
 | | [Filebrowser](https://filebrowser.org/) | Web file manager |
-| **DevTools** | [Opencode](https://opencode.ai/) | AI development environment |
 | | [Obsidian Live Sync](https://github.com/vrtmrz/obsidian-livesync) | CouchDB sync for Obsidian |
 | **Monitoring** | [Uptime Kuma](https://uptime.kuma.pet/) | Service uptime monitoring |
 | | [Goaccess](https://goaccess.io/) | Real-time web log analyzer |

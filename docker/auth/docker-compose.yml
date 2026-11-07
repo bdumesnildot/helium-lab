@@ -52,11 +52,10 @@ services:
     # AUTHENTIK SERVER
     # ----------------------
     authentik-server:
-        image: ghcr.io/goauthentik/server:2026.5.6
+        image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.8.5}
         container_name: authentik-server
         user: ${PUID}:${PGID}
         environment:
-            # AUTHENTIK_REDIS__HOST: authentik-redis
             AUTHENTIK_POSTGRESQL__HOST: authentik-postgresql
             AUTHENTIK_POSTGRESQL__USER: ${PG_USER:-authentik}
             AUTHENTIK_POSTGRESQL__NAME: ${PG_DB:-authentik}
@@ -71,8 +70,11 @@ services:
             AUTHENTIK_EMAIL__PASSWORD: ${AUTHENTIK_EMAIL__PASSWORD}
             AUTHENTIK_EMAIL__USE_TLS: ${AUTHENTIK_EMAIL__USE_TLS}
             AUTHENTIK_EMAIL__USE_SSL: ${AUTHENTIK_EMAIL__USE_SSL}
-            AUTHENTIK_EMAIL__TIMEOUT: ${AUTHENTIK_EMAIL__TIMEOUT}../
+            AUTHENTIK_EMAIL__TIMEOUT: ${AUTHENTIK_EMAIL__TIMEOUT}
             AUTHENTIK_EMAIL__FROM: ${AUTHENTIK_EMAIL__FROM}
+
+            # bootstrap value for System > Settings > Base URL (required from 2026.11)
+            AUTHENTIK_WEB__BASE_URL: https://auth.${DOMAIN}
         networks:
             - authentik_server
             - traefik_proxy
@@ -96,7 +98,7 @@ services:
             traefik.http.routers.authentik.middlewares: crowdsec
 
             traefik.http.routers.authentik-output.service: authentik-output
-            traefik.http.routers.authentik-output.rule: HostRegexp(`{subdomain:[a-z0-9-]+}.${DOMAIN}`) && PathPrefix(`/outpost.goauthentik.io`)
+            traefik.http.routers.authentik-output.rule: HostRegexp(`^[a-z0-9-]+\.${DOMAIN}$$`) && PathPrefix(`/outpost.goauthentik.io/`)
             traefik.http.routers.authentik-output.entrypoints: websecure
             traefik.http.routers.authentik-output.tls.certresolver: myresolver
             traefik.http.services.authentik-output.loadbalancer.server.port: 9000
@@ -115,11 +117,10 @@ services:
     # AUTHENTIK WORKER
     # ----------------------
     authentik-worker:
-        image: ghcr.io/goauthentik/server:2026.5.6
+        image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.8.5}
         container_name: authentik-worker
         user: ${PUID}:${PGID}
         environment:
-            AUTHENTIK_REDIS__HOST: authentik-redis
             AUTHENTIK_POSTGRESQL__HOST: authentik-postgresql
             AUTHENTIK_POSTGRESQL__USER: ${PG_USER:-authentik}
             AUTHENTIK_POSTGRESQL__NAME: ${PG_DB:-authentik}
@@ -136,11 +137,14 @@ services:
             AUTHENTIK_EMAIL__USE_SSL: ${AUTHENTIK_EMAIL__USE_SSL}
             AUTHENTIK_EMAIL__TIMEOUT: ${AUTHENTIK_EMAIL__TIMEOUT}
             AUTHENTIK_EMAIL__FROM: ${AUTHENTIK_EMAIL__FROM}
+
+            # bootstrap value for System > Settings > Base URL (required from 2026.11)
+            AUTHENTIK_WEB__BASE_URL: https://auth.${DOMAIN}
         networks:
             - authentik_server
             - docker_socket_proxy
         volumes:
-            - /srv/docker/authentik/media:/media
+            - /srv/docker/authentik/data:/data
             - /srv/docker/authentik/templates:/templates
             - /srv/docker/authentik/certs:/certs
         command: worker
@@ -153,7 +157,7 @@ services:
     # AUTHENTIK LDAP OUTPOST
     # ----------------------
     authentik-ldap:
-        image: ghcr.io/goauthentik/ldap:2026.5.6
+        image: ghcr.io/goauthentik/ldap:${AUTHENTIK_TAG:-2026.8.5}
         container_name: authentik-ldap
         environment:
             AUTHENTIK_HOST: http://authentik-server:9000

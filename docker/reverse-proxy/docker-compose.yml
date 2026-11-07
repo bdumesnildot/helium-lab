@@ -21,7 +21,7 @@ services:
     # Reverse Proxy + SSL Support
     # ----------------------------------------
     traefik:
-        image: traefik:v3.6
+        image: traefik:v3.7.17
         container_name: traefik
         user: root
         environment:
@@ -53,8 +53,10 @@ services:
             ## -- entrypoints
             - --entryPoints.web.address=:80
             - --entryPoints.web.forwardedHeaders.trustedIPs=${FORWARDED_HEADERS_TRUSTED_IPS} # (optional) forward headers on trusted IPs
+            - --entryPoints.web.http.aliasHeadersStrategy=delete # drop headers with "_", "." etc. in their name (e.g. X_authentik_username) so they cannot spoof forward-auth headers
             - --entryPoints.websecure.address=:443
             - --entryPoints.websecure.forwardedHeaders.trustedIPs=${FORWARDED_HEADERS_TRUSTED_IPS} # (optional) forward headers on trusted IPs
+            - --entryPoints.websecure.http.aliasHeadersStrategy=delete # drop headers with "_", "." etc. in their name (e.g. X_authentik_username) so they cannot spoof forward-auth headers
             ## -- tls certificates
             - --certificatesresolvers.myresolver.acme.email=${CERTS_EMAIL}
             - --certificatesresolvers.myresolver.acme.storage=letsencrypt/acme.json
@@ -62,7 +64,7 @@ services:
             - --certificatesresolvers.myresolver.acme.dnschallenge.provider=cloudflare
             ## -- plugins
             - "--experimental.plugins.bouncer.modulename=github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin"
-            - "--experimental.plugins.bouncer.version=v1.5.1"
+            - "--experimental.plugins.bouncer.version=v1.8.1"
         labels:
             traefik.enable: true
             traefik.docker.network: traefik_proxy
@@ -81,18 +83,20 @@ services:
             ## -- Middelware "authentik-auth"
             traefik.http.middlewares.authentik-auth.forwardAuth.address: http://authentik-server:9000/outpost.goauthentik.io/auth/traefik
             traefik.http.middlewares.authentik-auth.forwardAuth.trustForwardHeader: true
+            traefik.http.middlewares.authentik-auth.forwardAuth.maxResponseBodySize: 1048576 # 1 MiB, authentik only answers with small redirect / error bodies
             traefik.http.middlewares.authentik-auth.forwardauth.authResponseHeaders: X-authentik-username,X-authentik-groups,X-authentik-entitlements,X-authentik-email,X-authentik-name,X-authentik-uid,X-authentik-jwt,X-authentik-meta-jwks,X-authentik-meta-outpost,X-authentik-meta-provider,X-authentik-meta-app,X-authentik-meta-version
 
             ## -- Middelware "crowdsec-bouncer-traefik-plugin"
             traefik.http.middlewares.crowdsec.plugin.bouncer.enabled: true
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecmode: stream
-            traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclhost: crowdsec:8080
+            traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclapihost: crowdsec:8080
             traefik.http.middlewares.crowdsec.plugin.bouncer.clienttrustedips: ${CLIENT_TRUSTED_IPS}
             traefik.http.middlewares.crowdsec.plugin.bouncer.forwardedheaderstrustedips: ${FORWARDED_HEADERS_TRUSTED_IPS}
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdseclapikey: ${CROWDSEC_TRAEFIK_API_KEY}
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecappsecenabled: true
             traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecappsechost: crowdsec:7422
-            traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecsendscenarioname: true
+            # keep v1.5.1 behavior: HTTP/2+ requests with a body but no Content-Length go to AppSec headers-only instead of being blocked (default true since v1.7.0)
+            traefik.http.middlewares.crowdsec.plugin.bouncer.crowdsecappsecunreadablebodyblock: false
 
             # -- Watchtower
             com.centurylinklabs.watchtower.enable: "true"
@@ -105,7 +109,7 @@ services:
     # Security Engine + Traefik Bouncer
     # ----------------------------------------
     crowdsec:
-        image: crowdsecurity/crowdsec
+        image: crowdsecurity/crowdsec:v1.8.2
         container_name: crowdsec
         user: root
         environment:

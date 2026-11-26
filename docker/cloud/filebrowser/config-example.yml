@@ -1,17 +1,22 @@
 # Filebrowser configuration file template
 #
-# Rename as config.yml and replace <placeholder> with your actual domain name in the externalUrl and issuerUrl fields.
+# Rename as config.yml and replace <placeholder> with your actual domain name in the http.externalUrl and issuerUrl fields.
 
 server:
-    database: "data/database.db"
+    database:
+        path: "data/filebrowser.db"
+        migrateFrom: "data/database.db.old" # one-shot BoltDB -> SQLite migration (v2), can be removed once done
     cacheDir: "data/tmp"
     sources:
         - path: "/storage/users"
           name: Home
         - path: "/storage/shared"
           name: Shared
-    externalUrl: "https://files.[ DOMAIN ]"
     maxArchiveSize: 50
+http:
+    externalUrl: "https://files.[ DOMAIN ]"
+    trustProxyHeaders: true # needed behind Traefik for OIDC redirect_uri
+
 auth:
     adminUsername: admin
     adminPassword: admin

@@ -77,7 +77,7 @@ services:
         labels:
             # -- CRON job for setting correct permissions on backup files after each backup run
             ofelia.enabled: true
-            ofelia.job-exec.set-permission.schedule: 0 4 * * *
+            ofelia.job-exec.set-permission.schedule: 0 0 4 * * *
             ofelia.job-exec.set-permission.command: chown -R ${PUID}:${PGID} /archive
             # -- version monitoring
             com.centurylinklabs.watchtower.enable: "true"
@@ -111,7 +111,7 @@ services:
         labels:
             # -- CRON job for setting correct permissions on backup files after each backup run
             ofelia.enabled: true
-            ofelia.job-exec.set-permission-envs.schedule: 0 4 * * *
+            ofelia.job-exec.set-permission-envs.schedule: 0 0 4 * * *
             ofelia.job-exec.set-permission-envs.command: chown -R ${PUID}:${PGID} /archive
             # -- version monitoring
             com.centurylinklabs.watchtower.enable: "true"
@@ -139,22 +139,24 @@ services:
             # -- destinations
             - ${LOCAL_BACKUPS_PATH}:/data/dest/das-cloud/backups
         command: >
-            rcd --rc-web-gui --rc-addr :5572
-            --rc-user ${RCLONE_USER}
-            --rc-pass ${RCLONE_PASS}
+            gui --no-open-browser
+            --addr :5580
+            --api-addr :5572 --rc-baseurl /api
+            --user ${RCLONE_USER}
+            --pass ${RCLONE_PASS}
             --cache-dir /config/rclone/cache
         labels:
             # -- CRON job
             ofelia.enabled: true
             # sync local backups (volumes + envs) to das-cloud and ovh-s3
-            ofelia.job-exec.sync-backups.schedule: 15 4 * * *
+            ofelia.job-exec.sync-backups.schedule: 0 15 4 * * *
             ofelia.job-exec.sync-backups.command: >
                 sh -c "rclone sync /data/src/local/server-docker-volume-backup /data/dest/das-cloud/backups/server-docker-volume-backup --size-only --fast-list \
                 && rclone sync /data/src/local/server-docker-volume-backup ovh-s3-crypt:backups/server-docker-volume-backup --s3-storage-class=STANDARD_IA --size-only --fast-list --create-empty-src-dirs \
                 && rclone sync /data/src/local/server-env-backups /data/dest/das-cloud/backups/server-env-backups --size-only --fast-list \
                 && rclone sync /data/src/local/server-env-backups ovh-s3-crypt:backups/server-env-backups --s3-storage-class=STANDARD_IA --size-only --fast-list --create-empty-src-dirs"
             # sync das-cloud documents and photos to s3 object storage (4:30am every 3 days)
-            ofelia.job-exec.sync-das-cloud-to-s3.schedule: 30 4 */3 * *
+            ofelia.job-exec.sync-das-cloud-to-s3.schedule: 0 30 4 */3 * *
             ofelia.job-exec.sync-das-cloud-to-s3.command: >
                 sh -c "rclone sync /data/src/das-cloud/documents ovh-s3-crypt:backups/das-cloud/documents --s3-storage-class=STANDARD_IA --exclude '/users/helena/**' --size-only --fast-list --create-empty-src-dirs \
                 && rclone sync /data/src/das-cloud/immich ovh-s3-crypt:backups/das-cloud/immich --s3-storage-class=STANDARD_IA --size-only --fast-list --create-empty-src-dirs"
@@ -165,7 +167,15 @@ services:
             traefik.http.routers.rclone.entrypoints: websecure
             traefik.http.routers.rclone.tls.certresolver: myresolver
             traefik.http.routers.rclone.middlewares: crowdsec, authentik-auth
-            traefik.http.services.rclone.loadbalancer.server.port: 5572
+            traefik.http.routers.rclone.service: rclone
+            traefik.http.services.rclone.loadbalancer.server.port: 5580
+            # -- traefik: RC API, same host under /api (rclone >= 1.76 GUI calls it from the browser)
+            traefik.http.routers.rclone-api.rule: Host(`rclone.${DOMAIN}`) && PathPrefix(`/api`)
+            traefik.http.routers.rclone-api.entrypoints: websecure
+            traefik.http.routers.rclone-api.tls.certresolver: myresolver
+            traefik.http.routers.rclone-api.middlewares: crowdsec, authentik-auth
+            traefik.http.routers.rclone-api.service: rclone-api
+            traefik.http.services.rclone-api.loadbalancer.server.port: 5572
             # -- backup
             docker-volume-backup.stop-during-backup: rclone-service
             # -- version monitoring

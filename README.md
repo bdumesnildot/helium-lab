@@ -15,6 +15,9 @@ This home server setup provides a collection of self-hosted services for media s
 | **Auth** | [Authentik](https://goauthentik.io/) | Identity provider & SSO |
 | **Cloud** | [Immich](https://immich.app/) | Photo/video backup solution |
 | | [Filebrowser](https://filebrowser.org/) | Web file manager |
+| | [Vaultwarden](https://github.com/dani-garcia/vaultwarden) | Password manager |
+| **Domotic** | [Home Assistant](https://www.home-assistant.io/) | Home automation platform |
+| | Mosquitto, Zigbee2MQTT | MQTT broker & Zigbee bridge |
 | **Monitoring** | [Uptime Kuma](https://uptime.kuma.pet/) | Service uptime monitoring |
 | | [Goaccess](https://goaccess.io/) | Real-time web log analyzer |
 | **Streaming** | [Jellyfin](https://jellyfin.org/) | Media server |
@@ -34,18 +37,14 @@ Not in use, disabled to reduce the attack surface. Code is commented out (search
 
 | Stack | Service | Description |
 |-------|---------|-------------|
-| **Domotic** (whole stack) | [Home Assistant](https://www.home-assistant.io/), Mosquitto, Zigbee2MQTT | Home automation platform |
-| **Dashboard** (whole stack) | [Homepage](https://gethomepage.dev/) | Services dashboard |
 | **Cloud** | [Odoo](https://www.odoo.com/) + Postgres | Business tools |
-| | [Vaultwarden](https://github.com/dani-garcia/vaultwarden) | Password manager |
 | **Devtools** | [Obsidian Live Sync](https://github.com/vrtmrz/obsidian-livesync) | CouchDB sync for Obsidian |
 
 To restore a service:
 
 1. Uncomment its block in `docker/<stack>/docker-compose.yml` (and its volumes / networks, if any).
-2. Whole stack: add it back to `STACKS` in the `Makefile`.
-3. Odoo: add `odoo_postgresql_dumps` back to `VOLUMES` in the `Makefile`.
-4. Backups: uncomment its mount in `docker/backups/docker-compose.yml` and move its config file from `docker-volume-backup/services/standby/` back to `services/`.
+2. Odoo: add `odoo_postgresql_dumps` back to `VOLUMES` in the `Makefile`.
+3. Backups: uncomment its mount in `docker/backups/docker-compose.yml` and move its config file from `docker-volume-backup/services/standby/` back to `services/`.
 
 ## QUICK START
 

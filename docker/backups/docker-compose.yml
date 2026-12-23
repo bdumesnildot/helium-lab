@@ -49,14 +49,12 @@ services:
             - /srv/docker/filebrowser-quantum/data:/backup/filebrowser-quantum-data:ro
             - /srv/docker/actual-budget/data:/backup/actual-budget-data:ro
             # [STANDBY] - odoo_postgresql_dumps:/backup/odoo-postgresql-dump:ro
-            # [STANDBY] - /srv/docker/vaultwarden/data:/backup/vaultwarden-data:ro
-            # dashboard
-            # [STANDBY] - /srv/docker/homepage/config:/backup/homepage-config:ro
+            - /srv/docker/vaultwarden/data:/backup/vaultwarden-data:ro
             # devtools
             # [STANDBY] - /srv/docker/obsidian-livesync/etc:/backup/obsidian-livesync-etc:ro
             # [STANDBY] - /srv/docker/obsidian-livesync/data:/backup/obsidian-livesync-data:ro
             # domotic
-            # [STANDBY] - /srv/docker/home-assistant/data:/backup/home-assistant-data:ro
+            - /srv/docker/home-assistant/data:/backup/home-assistant-data:ro
             # downloads
             - /srv/docker/qbittorrent/config/:/backup/qbittorrent-config:ro
             # monitoring

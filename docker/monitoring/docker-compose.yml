@@ -1,159 +1,159 @@
 # Monitoring
 
 volumes:
-    server_traefik_logs:
-        external: true
-    server_goaccess_report:
-    beszel_data:
-    beszel_agent_data:
-    beszel_socket:
+  server_traefik_logs:
+    external: true
+  server_goaccess_report:
+  beszel_data:
+  beszel_agent_data:
+  beszel_socket:
 
 networks:
-    traefik_proxy:
-        external: true
-    docker_socket_proxy:
-        external: true
+  traefik_proxy:
+    external: true
+  docker_socket_proxy:
+    external: true
 
 services:
-    # ----------------------------------------
-    # UPTIME KUMA
-    # Monitoring tool for uptime and performance of services
-    # ----------------------------------------
-    uptime-kuma:
-        image: louislam/uptime-kuma:2
-        container_name: uptime-kuma
-        user: ${PUID}:${PGID}
-        environment:
-            TZ: ${TZ}
-        networks:
-            - traefik_proxy
-            - docker_socket_proxy
-        ports:
-            - ${UPTIME_KUMA_PORT}:3001
-        volumes:
-            - /srv/docker/uptime-kuma/data:/app/data
-        labels:
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.uptime-kuma.rule: Host(`kuma.${DOMAIN}`)
-            traefik.http.routers.uptime-kuma.entrypoints: websecure
-            traefik.http.routers.uptime-kuma.tls.certresolver: myresolver
-            traefik.http.routers.uptime-kuma.middlewares: crowdsec, authentik-auth
-            # -- backup
-            docker-volume-backup.stop-during-backup: uptime-kuma-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+  # ----------------------------------------
+  # UPTIME KUMA
+  # Monitoring tool for uptime and performance of services
+  # ----------------------------------------
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    user: ${PUID}:${PGID}
+    environment:
+      TZ: ${TZ}
+    networks:
+      - traefik_proxy
+      - docker_socket_proxy
+    ports:
+      - ${UPTIME_KUMA_PORT}:3001
+    volumes:
+      - /srv/docker/uptime-kuma/data:/app/data
+    labels:
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.uptime-kuma.rule: Host(`kuma.${DOMAIN}`)
+      traefik.http.routers.uptime-kuma.entrypoints: websecure
+      traefik.http.routers.uptime-kuma.tls.certresolver: myresolver
+      traefik.http.routers.uptime-kuma.middlewares: crowdsec, authentik-auth
+      # -- backup
+      docker-volume-backup.stop-during-backup: uptime-kuma-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
 
-    # ----------------------------------------
-    # BESZEL (hub)
-    # Lightweight server + Docker monitoring dashboard
-    #
-    # BESZEL (agent)
-    # Collects host + Docker container stats, reports to the hub via local unix socket
-    # ----------------------------------------
-    beszel:
-        image: henrygd/beszel:latest
-        container_name: beszel
-        environment:
-            TZ: ${TZ}
-            APP_URL: https://beszel.${DOMAIN}
-        networks:
-            - traefik_proxy
-        ports:
-            - ${BESZEL_PORT}:8090
-        volumes:
-            - beszel_data:/beszel_data
-            - beszel_socket:/beszel_socket
-        labels:
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.beszel.rule: Host(`beszel.${DOMAIN}`)
-            traefik.http.routers.beszel.entrypoints: websecure
-            traefik.http.routers.beszel.tls.certresolver: myresolver
-            traefik.http.routers.beszel.middlewares: crowdsec, authentik-auth
-            # -- backup
-            docker-volume-backup.stop-during-backup: beszel-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+  # ----------------------------------------
+  # BESZEL (hub)
+  # Lightweight server + Docker monitoring dashboard
+  #
+  # BESZEL (agent)
+  # Collects host + Docker container stats, reports to the hub via local unix socket
+  # ----------------------------------------
+  beszel:
+    image: henrygd/beszel:latest
+    container_name: beszel
+    environment:
+      TZ: ${TZ}
+      APP_URL: https://beszel.${DOMAIN}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${BESZEL_PORT}:8090
+    volumes:
+      - beszel_data:/beszel_data
+      - beszel_socket:/beszel_socket
+    labels:
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.beszel.rule: Host(`beszel.${DOMAIN}`)
+      traefik.http.routers.beszel.entrypoints: websecure
+      traefik.http.routers.beszel.tls.certresolver: myresolver
+      traefik.http.routers.beszel.middlewares: crowdsec, authentik-auth
+      # -- backup
+      docker-volume-backup.stop-during-backup: beszel-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
 
-    beszel-agent:
-        image: henrygd/beszel-agent-intel
-        container_name: beszel-agent
-        network_mode: host
-        devices:
-            - ${BESZEL_DEVICE_SDA}:/dev/sda
-            - ${BESZEL_DEVICE_SDB}:/dev/sdb
-            - ${BESZEL_DEVICE_NVME0}:/dev/nvme0n1
-            - ${BESZEL_DEVICE_NVME0_CTRL}:/dev/nvme0
-            - ${BESZEL_DEVICE_NVME1}:/dev/nvme1n1
-            - ${BESZEL_DEVICE_NVME1_CTRL}:/dev/nvme1
-            - ${BESZEL_DEVICE_DRI}:/dev/dri/card0
-        cap_add:
-            - SYS_RAWIO
-            - SYS_ADMIN
-            - CAP_PERFMON
-        environment:
-            LISTEN: /beszel_socket/beszel.sock
-            HUB_URL: beszel:${BESZEL_PORT}
-            TOKEN: ${BESZEL_AGENT_TOKEN}
-            KEY: ${BESZEL_AGENT_KEY}
-        volumes:
-            - beszel_agent_data:/var/lib/beszel-agent
-            - beszel_socket:/beszel_socket
-            - /var/run/docker.sock:/var/run/docker.sock:ro
-            - ${BESZEL_MOUNT_SSD2}:/extra-filesystems/nvme1n1p1__SSD2:ro
-            - ${BESZEL_MOUNT_DAS_CLOUD}:/extra-filesystems/sda1__DAS-Cloud:ro
-            - ${BESZEL_MOUNT_DAS_MEDIA}:/extra-filesystems/sda2__DAS-Media:ro
-            - ${BESZEL_MOUNT_EXT_MEDIA}:/extra-filesystems/sdb1__Ext-Media:ro
-        labels:
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
-        depends_on:
-            - beszel
+  beszel-agent:
+    image: henrygd/beszel-agent-intel
+    container_name: beszel-agent
+    network_mode: host
+    devices:
+      - ${BESZEL_DEVICE_SDA}:/dev/sda
+      - ${BESZEL_DEVICE_SDB}:/dev/sdb
+      - ${BESZEL_DEVICE_NVME0}:/dev/nvme0n1
+      - ${BESZEL_DEVICE_NVME0_CTRL}:/dev/nvme0
+      - ${BESZEL_DEVICE_NVME1}:/dev/nvme1n1
+      - ${BESZEL_DEVICE_NVME1_CTRL}:/dev/nvme1
+      - ${BESZEL_DEVICE_DRI}:/dev/dri/card0
+    cap_add:
+      - SYS_RAWIO
+      - SYS_ADMIN
+      - CAP_PERFMON
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: beszel:${BESZEL_PORT}
+      TOKEN: ${BESZEL_AGENT_TOKEN}
+      KEY: ${BESZEL_AGENT_KEY}
+    volumes:
+      - beszel_agent_data:/var/lib/beszel-agent
+      - beszel_socket:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${BESZEL_MOUNT_SSD2}:/extra-filesystems/nvme1n1p1__SSD2:ro
+      - ${BESZEL_MOUNT_DAS_CLOUD}:/extra-filesystems/sda1__DAS-Cloud:ro
+      - ${BESZEL_MOUNT_DAS_DATA}:/extra-filesystems/sda2__DAS-Data:ro
+      - ${BESZEL_MOUNT_EXT_DATA}:/extra-filesystems/sdb1__Ext-Data:ro
+    labels:
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
+    depends_on:
+      - beszel
 
-    # ----------------------------------------
-    # GOACCESS
-    # Real-time web log analyzer
-    # - goaccess: generates report.html + WebSocket server (internal only)
-    # - goaccess-web: nginx serves HTML + proxies WebSocket internally
-    # ----------------------------------------
-    goaccess:
-        image: allinurl/goaccess:latest
-        container_name: goaccess
-        user: root
-        environment:
-            TZ: ${TZ}
-            DOMAIN: ${DOMAIN}
-        networks:
-            - traefik_proxy
-        volumes:
-            - ./goaccess/goaccess.conf.template:/srv/config/goaccess.conf.template:ro
-            - ./goaccess/entrypoint.sh:/srv/entrypoint.sh:ro # script to pass env vars in config and start goaccess
-            - server_traefik_logs:/srv/logs:ro
-            - server_goaccess_report:/srv/report
-        entrypoint: ["/bin/sh", "/srv/entrypoint.sh"]
-        restart: unless-stopped
+  # ----------------------------------------
+  # GOACCESS
+  # Real-time web log analyzer
+  # - goaccess: generates report.html + WebSocket server (internal only)
+  # - goaccess-web: nginx serves HTML + proxies WebSocket internally
+  # ----------------------------------------
+  goaccess:
+    image: allinurl/goaccess:latest
+    container_name: goaccess
+    user: root
+    environment:
+      TZ: ${TZ}
+      DOMAIN: ${DOMAIN}
+    networks:
+      - traefik_proxy
+    volumes:
+      - ./goaccess/goaccess.conf.template:/srv/config/goaccess.conf.template:ro
+      - ./goaccess/entrypoint.sh:/srv/entrypoint.sh:ro # script to pass env vars in config and start goaccess
+      - server_traefik_logs:/srv/logs:ro
+      - server_goaccess_report:/srv/report
+    entrypoint: ["/bin/sh", "/srv/entrypoint.sh"]
+    restart: unless-stopped
 
-    goaccess-web:
-        image: nginx:alpine
-        container_name: goaccess-web
-        user: root
-        networks:
-            - traefik_proxy
-        volumes:
-            - ./goaccess/nginx.conf:/etc/nginx/nginx.conf:ro
-            - server_goaccess_report:/usr/share/nginx/html:ro
-        labels:
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.goaccess.rule: Host(`goaccess.${DOMAIN}`)
-            traefik.http.routers.goaccess.entrypoints: websecure
-            traefik.http.routers.goaccess.tls.certresolver: myresolver
-            traefik.http.routers.goaccess.middlewares: crowdsec, authentik-auth
-            traefik.http.services.goaccess.loadbalancer.server.port: 80
-        restart: unless-stopped
-        depends_on:
-            - goaccess
+  goaccess-web:
+    image: nginx:alpine
+    container_name: goaccess-web
+    user: root
+    networks:
+      - traefik_proxy
+    volumes:
+      - ./goaccess/nginx.conf:/etc/nginx/nginx.conf:ro
+      - server_goaccess_report:/usr/share/nginx/html:ro
+    labels:
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.goaccess.rule: Host(`goaccess.${DOMAIN}`)
+      traefik.http.routers.goaccess.entrypoints: websecure
+      traefik.http.routers.goaccess.tls.certresolver: myresolver
+      traefik.http.routers.goaccess.middlewares: crowdsec, authentik-auth
+      traefik.http.services.goaccess.loadbalancer.server.port: 80
+    restart: unless-stopped
+    depends_on:
+      - goaccess

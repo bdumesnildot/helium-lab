@@ -1,262 +1,290 @@
 # STREAMING MEDIA MANAGEMENT
 
 networks:
-    traefik_proxy:
-        external: true
-    prowlarr:
+  traefik_proxy:
+    external: true
+  prowlarr:
 
 services:
-    # ----------------------------------------
-    # JELLYFIN
-    # An alternative to Plex
-    # ----------------------------------------
-    jellyfin:
-        image: lscr.io/linuxserver/jellyfin:latest
-        container_name: jellyfin
-        tty: true
-        environment:
-            TZ: ${TZ}
-            PUID: ${PUID}
-            PGID: ${PGID}
-            JELLYFIN_PublishedServerUrl: https://jellyfin.${DOMAIN}
-        networks:
-            - traefik_proxy
-        ports:
-            - ${JELLYFIN_PORT}:8096
-            - 7359:7359/udp
-            - 1900:1900/udp
-        volumes:
-            - /srv/docker/jellyfin/config:/config
-            - ${MEDIA_UNIFIED_PATH}/tvshows:/data/tvshows
-            - ${MEDIA_UNIFIED_PATH}/movies:/data/movies
-            - ${MEDIA_UNIFIED_PATH}/animations:/animations
-            - ${MEDIA_UNIFIED_PATH}/animes:/animes
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.http.routers.jellyfin.rule: Host(`jellyfin.${DOMAIN}`)
-            traefik.http.routers.jellyfin.entrypoints: websecure
-            traefik.http.routers.jellyfin.tls.certresolver: myresolver
-            traefik.http.services.jellyfin.loadbalancer.server.port: 8096
-            traefik.http.routers.jellyfin.middlewares: crowdsec
-            # -- backup
-            docker-volume-backup.stop-during-backup: jellyfin-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+  # ----------------------------------------
+  # JELLYFIN
+  # An alternative to Plex
+  # ----------------------------------------
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    tty: true
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+      JELLYFIN_PublishedServerUrl: https://jellyfin.${DOMAIN}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${JELLYFIN_PORT}:8096
+      - 7359:7359/udp
+      - 1900:1900/udp
+    volumes:
+      - /srv/docker/jellyfin/config:/config
+      - ${DATA_PATH}/media/tvshows:/data/tvshows
+      - ${DATA_PATH}/media/movies:/data/movies
+      - ${DATA_PATH}/media/animations:/animations
+      - ${DATA_PATH}/media/animes:/animes
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.http.routers.jellyfin.rule: Host(`jellyfin.${DOMAIN}`)
+      traefik.http.routers.jellyfin.entrypoints: websecure
+      traefik.http.routers.jellyfin.tls.certresolver: myresolver
+      traefik.http.services.jellyfin.loadbalancer.server.port: 8096
+      traefik.http.routers.jellyfin.middlewares: crowdsec
+      # -- backup
+      docker-volume-backup.stop-during-backup: jellyfin-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
+
+  # ----------------------------------------
+  # SEER
+  # A media discovery and recommendation engine that integrates with Jellyfin, Sonarr, Radarr
+  # ----------------------------------------
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    user: ${PUID}:${PGID}
+    tty: true
+    init: true
+    environment:
+      TZ: ${TZ}
+      LOG_LEVEL: info
+    networks:
+      - traefik_proxy
+    ports:
+      - ${SEER_PORT}:5055
+    volumes:
+      - /srv/docker/seerr/config:/app/config
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.http.routers.seerr.rule: Host(`seerr.${DOMAIN}`)
+      traefik.http.routers.seerr.entrypoints: websecure
+      traefik.http.routers.seerr.tls.certresolver: myresolver
+      traefik.http.routers.seerr.middlewares: crowdsec
+      # -- backup
+      docker-volume-backup.stop-during-backup: seerr-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/status || exit 1
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
+    restart: unless-stopped
+
+  # ----------------------------------------
+  # PROWLARR
+  # Index management
+  #
+  # FLARESOLVER
+  # a proxy server to bypass Cloudflare and DDoS-GUARD protection
+  #
+  # BYPARR
+  # a proxy server to bypass ByPass-GUARD protection
+  # ----------------------------------------
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    tty: true
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+    networks:
+      - traefik_proxy
+      - prowlarr
+    ports:
+      - ${PROWLARR_PORT}:9696
+    volumes:
+      - /srv/docker/prowlarr/config:/config
+    dns:
+      - 1.1.1.1
+      - 1.0.0.1
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.prowlarr.rule: Host(`prowlarr.${DOMAIN}`)
+      traefik.http.routers.prowlarr.entrypoints: websecure
+      traefik.http.routers.prowlarr.tls.certresolver: myresolver
+      traefik.http.routers.prowlarr.middlewares: crowdsec, authentik-auth
+      # -- backup
+      docker-volume-backup.stop-during-backup: prowlarr-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
+
+  flaresolverr:
+    image: flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    user: root
+    environment:
+      LOG_LEVEL: info
+      TZ: ${TZ}
+      LANG: en_GB
+      CAPTCHA_SOLVER: none
+      HEADLESS: true
+    networks:
+      - prowlarr
+    ports:
+      - ${PROWLARR_FLARESOLVER_PORT}:8191
+    restart: unless-stopped
+
+  byparr:
+    image: ghcr.io/thephaseless/byparr:2.1.0
+    container_name: byparr
+    networks:
+      - prowlarr
+    ports:
+      - ${PROWLARR_BYPARR_PORT}:8191
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    shm_size: 2gb
+    restart: unless-stopped
+
+  # ----------------------------------------
+  # SONARR
+  # TV Series Management
+  # ----------------------------------------
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    tty: true
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${SONARR_PORT}:8989
+    volumes:
+      - /srv/docker/sonarr/config:/config
+      - ${DATA_PATH}:/data
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.sonarr.rule: Host(`sonarr.${DOMAIN}`)
+      traefik.http.routers.sonarr.entrypoints: websecure
+      traefik.http.routers.sonarr.tls.certresolver: myresolver
+      traefik.http.routers.sonarr.middlewares: crowdsec, authentik-auth
+      # -- backup
+      docker-volume-backup.stop-during-backup: sonarr-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
+
+  # ----------------------------------------
+  # RADARR
+  # Movies Management
+  # ----------------------------------------
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    tty: true
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${RADARR_PORT}:7878
+    volumes:
+      - /srv/docker/radarr/config:/config
+      - ${DATA_PATH}:/data
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.radarr.rule: Host(`radarr.${DOMAIN}`)
+      traefik.http.routers.radarr.entrypoints: websecure
+      traefik.http.routers.radarr.tls.certresolver: myresolver
+      traefik.http.routers.radarr.middlewares: crowdsec, authentik-auth
+      # -- backup
+      docker-volume-backup.stop-during-backup: radarr-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
+
+  # ----------------------------------------
+  # BAZARR
+  # Subtitles Management
+  # ----------------------------------------
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    tty: true
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${BAZARR_PORT}:6767
+    volumes:
+      - /srv/docker/bazarr/config:/config
+      - ${DATA_PATH}/media:/data/media
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.bazarr.rule: Host(`bazarr.${DOMAIN}`)
+      traefik.http.routers.bazarr.entrypoints: websecure
+      traefik.http.routers.bazarr.tls.certresolver: myresolver
+      traefik.http.routers.bazarr.middlewares: crowdsec, authentik-auth
+      # -- backup
+      docker-volume-backup.stop-during-backup: bazarr-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
 
     # ----------------------------------------
-    # SEER
-    # A media discovery and recommendation engine that integrates with Jellyfin, Sonarr, Radarr
+    # LISTENARR
+    # Audiobooks Management
     # ----------------------------------------
-    seerr:
-        image: ghcr.io/seerr-team/seerr:latest
-        container_name: seerr
-        user: ${PUID}:${PGID}
-        tty: true
-        init: true
-        environment:
-            TZ: ${TZ}
-            LOG_LEVEL: info
-        networks:
-            - traefik_proxy
-        ports:
-            - ${SEER_PORT}:5055
-        volumes:
-            - /srv/docker/seerr/config:/app/config
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.http.routers.seerr.rule: Host(`seerr.${DOMAIN}`)
-            traefik.http.routers.seerr.entrypoints: websecure
-            traefik.http.routers.seerr.tls.certresolver: myresolver
-            traefik.http.routers.seerr.middlewares: crowdsec
-            # -- backup
-            docker-volume-backup.stop-during-backup: seerr-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        healthcheck:
-            test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/status || exit 1
-            start_period: 20s
-            timeout: 3s
-            interval: 15s
-            retries: 3
-        restart: unless-stopped
-
-    # ----------------------------------------
-    # PROWLARR
-    # Index management
-    #
-    # FLARESOLVER
-    # a proxy server to bypass Cloudflare and DDoS-GUARD protection
-    #
-    # BYPARR
-    # a proxy server to bypass ByPass-GUARD protection
-    # ----------------------------------------
-    prowlarr:
-        image: lscr.io/linuxserver/prowlarr:latest
-        container_name: prowlarr
-        tty: true
-        environment:
-            TZ: ${TZ}
-            PUID: ${PUID}
-            PGID: ${PGID}
-        networks:
-            - traefik_proxy
-            - prowlarr
-        ports:
-            - ${PROWLARR_PORT}:9696
-        volumes:
-            - /srv/docker/prowlarr/config:/config
-        dns:
-            - 1.1.1.1
-            - 1.0.0.1
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.prowlarr.rule: Host(`prowlarr.${DOMAIN}`)
-            traefik.http.routers.prowlarr.entrypoints: websecure
-            traefik.http.routers.prowlarr.tls.certresolver: myresolver
-            traefik.http.routers.prowlarr.middlewares: crowdsec, authentik-auth
-            # -- backup
-            docker-volume-backup.stop-during-backup: prowlarr-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
-
-    flaresolverr:
-        image: flaresolverr/flaresolverr:latest
-        container_name: flaresolverr
-        user: root
-        environment:
-            LOG_LEVEL: info
-            TZ: ${TZ}
-            LANG: en_GB
-            CAPTCHA_SOLVER: none
-            HEADLESS: true
-        networks:
-            - prowlarr
-        ports:
-            - ${PROWLARR_FLARESOLVER_PORT}:8191
-        restart: unless-stopped
-
-    byparr:
-        image: ghcr.io/thephaseless/byparr:2.1.0
-        container_name: byparr
-        networks:
-            - prowlarr
-        ports:
-            - ${PROWLARR_BYPARR_PORT}:8191
-        labels:
-            com.centurylinklabs.watchtower.enable: "true"
-        shm_size: 2gb
-        restart: unless-stopped
-
-    # ----------------------------------------
-    # SONARR
-    # TV Series Management
-    # ----------------------------------------
-    sonarr:
-        image: lscr.io/linuxserver/sonarr:latest
-        container_name: sonarr
-        tty: true
-        environment:
-            TZ: ${TZ}
-            PUID: ${PUID}
-            PGID: ${PGID}
-        networks:
-            - traefik_proxy
-        ports:
-            - ${SONARR_PORT}:8989
-        volumes:
-            - /srv/docker/sonarr/config:/config
-            - ${MEDIA_PATH}:/downloads
-            - ${MEDIA_UNIFIED_PATH}/tvshows:/tv
-            - ${MEDIA_UNIFIED_PATH}/animations:/animations
-            - ${MEDIA_UNIFIED_PATH}/animes:/animes
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.sonarr.rule: Host(`sonarr.${DOMAIN}`)
-            traefik.http.routers.sonarr.entrypoints: websecure
-            traefik.http.routers.sonarr.tls.certresolver: myresolver
-            traefik.http.routers.sonarr.middlewares: crowdsec, authentik-auth
-            # -- backup
-            docker-volume-backup.stop-during-backup: sonarr-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
-
-    # ----------------------------------------
-    # RADARR
-    # Movies Management
-    # ----------------------------------------
-    radarr:
-        image: lscr.io/linuxserver/radarr:latest
-        container_name: radarr
-        tty: true
-        environment:
-            TZ: ${TZ}
-            PUID: ${PUID}
-            PGID: ${PGID}
-        networks:
-            - traefik_proxy
-        ports:
-            - ${RADARR_PORT}:7878
-        volumes:
-            - /srv/docker/radarr/config:/config
-            - ${MEDIA_PATH}:/downloads
-            - ${MEDIA_UNIFIED_PATH}/movies:/movies
-            - ${MEDIA_UNIFIED_PATH}/animations:/animations
-            - ${MEDIA_UNIFIED_PATH}/animes:/animes
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.radarr.rule: Host(`radarr.${DOMAIN}`)
-            traefik.http.routers.radarr.entrypoints: websecure
-            traefik.http.routers.radarr.tls.certresolver: myresolver
-            traefik.http.routers.radarr.middlewares: crowdsec, authentik-auth
-            # -- backup
-            docker-volume-backup.stop-during-backup: radarr-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
-
-    # ----------------------------------------
-    # BAZARR
-    # Subtitles Management
-    # ----------------------------------------
-    bazarr:
-        image: lscr.io/linuxserver/bazarr:latest
-        container_name: bazarr
-        tty: true
-        environment:
-            TZ: ${TZ}
-            PUID: ${PUID}
-            PGID: ${PGID}
-        networks:
-            - traefik_proxy
-        ports:
-            - ${BAZARR_PORT}:6767
-        volumes:
-            - /srv/docker/bazarr/config:/config
-            - ${MEDIA_UNIFIED_PATH}/movies:/movies
-            - ${MEDIA_UNIFIED_PATH}/animations:/animations
-            - ${MEDIA_UNIFIED_PATH}/animes:/animes
-            - ${MEDIA_UNIFIED_PATH}/tvshows:/tv
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.bazarr.rule: Host(`bazarr.${DOMAIN}`)
-            traefik.http.routers.bazarr.entrypoints: websecure
-            traefik.http.routers.bazarr.tls.certresolver: myresolver
-            traefik.http.routers.bazarr.middlewares: crowdsec, authentik-auth
-            # -- backup
-            docker-volume-backup.stop-during-backup: bazarr-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+    # listenarr:
+    #     # no stable tag published yet, canary is the only maintained channel
+    #     image: ghcr.io/listenarrs/listenarr:canary
+    #     container_name: listenarr
+    #     tty: true
+    #     environment:
+    #         TZ: ${TZ}
+    #         PUID: ${PUID}
+    #         PGID: ${PGID}
+    #         LISTENARR_LOG_LEVEL: Information
+    #         LISTENARR_PUBLIC_URL: https://listenarr.${DOMAIN}
+    #     networks:
+    #         - traefik_proxy
+    #     ports:
+    #         - ${LISTENARR_PORT}:4545
+    #     volumes:
+    #         - /srv/docker/listenarr/config:/app/config
+    #         - ${DATA_PATH}:/data
+    #     labels:
+    #         # -- traefik
+    #         traefik.enable: true
+    #         traefik.docker.network: traefik_proxy
+    #         traefik.http.routers.listenarr.rule: Host(`listenarr.${DOMAIN}`)
+    #         traefik.http.routers.listenarr.entrypoints: websecure
+    #         traefik.http.routers.listenarr.tls.certresolver: myresolver
+    #         traefik.http.routers.listenarr.middlewares: crowdsec, authentik-auth
+    #         traefik.http.services.listenarr.loadbalancer.server.port: 4545
+    #         # -- backup
+    #         docker-volume-backup.stop-during-backup: listenarr-service
+    #         # -- version monitoring
+    #         com.centurylinklabs.watchtower.enable: "true"
+    #     restart: unless-stopped

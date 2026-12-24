@@ -1,295 +1,293 @@
 # Cloud
 
 volumes:
-    immich_machine_learning_model_cache:
-    immich_postgresql_data:
-    # [STANDBY] odoo volumes
-    # odoo_postgresql_data:
-    # odoo_postgresql_dumps:
-    #     external: true
+  immich_machine_learning_model_cache:
+  immich_postgresql_data:
+# [STANDBY] odoo volumes
+# odoo_postgresql_data:
+# odoo_postgresql_dumps:
+#     external: true
 
 networks:
-    traefik_proxy:
-        external: true
-    immich:
-    # [STANDBY] odoo:
+  traefik_proxy:
+    external: true
+  immich:
+# [STANDBY] odoo:
 
 services:
-    # ----------------------------------------
-    # FILEBROWSER QUANTUM
-    # File manager with a web interface, supports multiple users and permissions.
-    # ----------------------------------------
-    filebrowser-quantum:
-        image: gtstef/filebrowser:stable
-        container_name: filebrowser-quantum
-        user: ${PUID}:${PGID}
-        environment:
-            FILEBROWSER_CONFIG: config.yaml
-            DOMAIN: ${DOMAIN}
-            FILEBROWSER_OIDC_CLIENT_ID: ${FILEBROWSER_OICD_CLIENT_ID}
-            FILEBROWSER_OIDC_CLIENT_SECRET: ${FILEBROWSER_OICD_CLIENT_SECRET}
-        networks:
-            - traefik_proxy
-        ports:
-            - ${FILEBROWSER_PORT}:80
-        volumes:
-            - ./filebrowser/config.yml:/home/filebrowser/config.yaml:ro
-            # -- data & cache
-            - /srv/docker/filebrowser-quantum/data:/home/filebrowser/data
-            - /srv/docker/filebrowser-quantum/tmp:/home/filebrowser/tmp # Required if uid other than 1000
-            # -- path
-            - ${STORAGE_MOUNT_PATH}:/storage/mnt
-            - ${STORAGE_LOCAL_MEDIA_PATH}:/storage/local-media
-            - ~/:/server:ro
-        entrypoint: ["sh", "-c"] # Optional, copy the config file to the data directory for backup purposes
-        command: >
-            "cp /home/filebrowser/config.yaml /home/filebrowser/data/config.yml && exec /home/filebrowser/filebrowser"
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.http.routers.filebrowser.rule: Host(`files.${DOMAIN}`)
-            traefik.http.routers.filebrowser.entrypoints: websecure
-            traefik.http.routers.filebrowser.tls.certresolver: myresolver
-            traefik.http.routers.filebrowser.middlewares: crowdsec
-            # -- backup
-            docker-volume-backup.stop-during-backup: filebrowser-quantum-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+  # ----------------------------------------
+  # FILEBROWSER QUANTUM
+  # File manager with a web interface, supports multiple users and permissions.
+  # ----------------------------------------
+  filebrowser-quantum:
+    image: gtstef/filebrowser:stable
+    container_name: filebrowser-quantum
+    user: ${PUID}:${PGID}
+    environment:
+      FILEBROWSER_CONFIG: config.yaml
+      DOMAIN: ${DOMAIN}
+      FILEBROWSER_OIDC_CLIENT_ID: ${FILEBROWSER_OICD_CLIENT_ID}
+      FILEBROWSER_OIDC_CLIENT_SECRET: ${FILEBROWSER_OICD_CLIENT_SECRET}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${FILEBROWSER_PORT}:80
+    volumes:
+      - ./filebrowser/config.yml:/home/filebrowser/config.yaml:ro
+      # -- data & cache
+      - /srv/docker/filebrowser-quantum/data:/home/filebrowser/data
+      - /srv/docker/filebrowser-quantum/tmp:/home/filebrowser/tmp # Required if uid other than 1000
+      # -- path
+      - ${STORAGE_MOUNT_PATH}:/storage/mnt
+    entrypoint: ["sh", "-c"] # Optional, copy the config file to the data directory for backup purposes
+    command: >
+      "cp /home/filebrowser/config.yaml /home/filebrowser/data/config.yml && exec /home/filebrowser/filebrowser"
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.http.routers.filebrowser.rule: Host(`files.${DOMAIN}`)
+      traefik.http.routers.filebrowser.entrypoints: websecure
+      traefik.http.routers.filebrowser.tls.certresolver: myresolver
+      traefik.http.routers.filebrowser.middlewares: crowdsec
+      # -- backup
+      docker-volume-backup.stop-during-backup: filebrowser-quantum-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
 
-    # ----------------------------------------
-    # IMMICH
-    # Immich is a self-hosted photo and video backup solution with a web interface, mobile apps, and desktop clients.
-    # ----------------------------------------
-    immich-server:
-        image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-release}
-        container_name: immich-server
-        user: ${PUID}:${PGID}
-        tty: true
-        devices:
-            - /dev/dri:/dev/dri
-        environment:
-            TZ: ${TZ}
-            # -- database
-            DB_HOSTNAME: immich-postgres
-            DB_USERNAME: ${IMMICH_DB_USERNAME}
-            DB_PASSWORD: ${IMMICH_DB_PASSWORD}
-            DB_DATABASE_NAME: ${IMMICH_DB_DATABASE_NAME}
-            # -- redis
-            REDIS_HOSTNAME: immich-redis
-            # -- immich machine learning
-            IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning:3003
-            # -- hardware acceleration for transcoding
-            LIBVA_DRIVER_NAME: iHD
-            IMMICH_TRANSMISSION_HWACCEL: "true"
-        networks:
-            - traefik_proxy
-            - immich
-        ports:
-            - 2283:2283
-        volumes:
-            - ${IMMICH_UPLOAD_LOCATION}:/data
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.docker.network: traefik_proxy
-            traefik.http.routers.immich-server.rule: Host(`photos.${DOMAIN}`)
-            traefik.http.routers.immich-server.entrypoints: websecure
-            traefik.http.routers.immich-server.tls.certresolver: myresolver
-            traefik.http.routers.immich-server.middlewares: crowdsec
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        healthcheck:
-            disable: false
-        restart: unless-stopped
-        depends_on:
-            - immich-redis
-            - immich-postgres
+  # ----------------------------------------
+  # IMMICH
+  # Immich is a self-hosted photo and video backup solution with a web interface, mobile apps, and desktop clients.
+  # ----------------------------------------
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-release}
+    container_name: immich-server
+    user: ${PUID}:${PGID}
+    tty: true
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      TZ: ${TZ}
+      # -- database
+      DB_HOSTNAME: immich-postgres
+      DB_USERNAME: ${IMMICH_DB_USERNAME}
+      DB_PASSWORD: ${IMMICH_DB_PASSWORD}
+      DB_DATABASE_NAME: ${IMMICH_DB_DATABASE_NAME}
+      # -- redis
+      REDIS_HOSTNAME: immich-redis
+      # -- immich machine learning
+      IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning:3003
+      # -- hardware acceleration for transcoding
+      LIBVA_DRIVER_NAME: iHD
+      IMMICH_TRANSMISSION_HWACCEL: "true"
+    networks:
+      - traefik_proxy
+      - immich
+    ports:
+      - 2283:2283
+    volumes:
+      - ${IMMICH_UPLOAD_LOCATION}:/data
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.immich-server.rule: Host(`photos.${DOMAIN}`)
+      traefik.http.routers.immich-server.entrypoints: websecure
+      traefik.http.routers.immich-server.tls.certresolver: myresolver
+      traefik.http.routers.immich-server.middlewares: crowdsec
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    healthcheck:
+      disable: false
+    restart: unless-stopped
+    depends_on:
+      - immich-redis
+      - immich-postgres
 
-    immich-machine-learning:
-        image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}
-        container_name: immich-machine-learning
-        networks:
-            - immich
-        volumes:
-            - immich_machine_learning_model_cache:/cache
-        healthcheck:
-            disable: false
-        restart: unless-stopped
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}
+    container_name: immich-machine-learning
+    networks:
+      - immich
+    volumes:
+      - immich_machine_learning_model_cache:/cache
+    healthcheck:
+      disable: false
+    restart: unless-stopped
 
-    immich-redis:
-        image: docker.io/valkey/valkey:9@sha256:546304417feac0874c3dd576e0952c6bb8f06bb4093ea0c9ca303c73cf458f63
-        container_name: immich-redis
-        networks:
-            - immich
-        healthcheck:
-            test: redis-cli ping || exit 1
-        restart: unless-stopped
+  immich-redis:
+    image: docker.io/valkey/valkey:9@sha256:546304417feac0874c3dd576e0952c6bb8f06bb4093ea0c9ca303c73cf458f63
+    container_name: immich-redis
+    networks:
+      - immich
+    healthcheck:
+      test: redis-cli ping || exit 1
+    restart: unless-stopped
 
-    immich-postgres:
-        image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
-        container_name: immich-postgres
-        shm_size: 128mb
-        environment:
-            POSTGRES_USER: ${IMMICH_DB_USERNAME}
-            POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
-            POSTGRES_DB: ${IMMICH_DB_DATABASE_NAME}
-            POSTGRES_INITDB_ARGS: "--data-checksums"
-        networks:
-            - immich
-        volumes:
-            - immich_postgresql_data:/var/lib/postgresql/data
-        restart: unless-stopped
-        healthcheck:
-            disable: false
+  immich-postgres:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    container_name: immich-postgres
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: ${IMMICH_DB_USERNAME}
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
+      POSTGRES_DB: ${IMMICH_DB_DATABASE_NAME}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    networks:
+      - immich
+    volumes:
+      - immich_postgresql_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      disable: false
 
-    # ----------------------------------------
-    # ODOO Community
-    # Business tools for your company
-    # [STANDBY 2026-11-07] Not in use. Uncomment the block below to restore.
-    # ----------------------------------------
-    # odoo:
-    #     image: odoo:18
-    #     container_name: odoo
-    #     user: ${PUID}:${PGID}
-    #     tty: true
-    #     environment:
-    #         TZ: ${TZ}
-    #         HOST: odoo-postgresql
-    #         USER: ${ODOO_DB_USERNAME}
-    #         PASSWORD: ${ODOO_DB_PASSWORD}
-    #         PIP_BREAK_SYSTEM_PACKAGES: 1
-    #     networks:
-    #         - odoo
-    #         - traefik_proxy
-    #     ports:
-    #         - ${ODOO_PORT}:8069
-    #     volumes:
-    #         - /srv/docker/odoo/data:/var/lib/odoo
-    #         - /srv/docker/odoo/config:/etc/odoo
-    #         - /srv/docker/odoo/extra-addons:/mnt/extra-addons
-    #     command: >
-    #         sh -c "pip install --user python-jose && /entrypoint.sh odoo"
-    #     labels:
-    #         # -- traefik
-    #         traefik.enable: true
-    #         traefik.docker.network: traefik_proxy
-    #         traefik.http.routers.odoo.rule: Host(`odoo.${DOMAIN}`) || Host(`site-test.${DOMAIN}`)
-    #         traefik.http.routers.odoo.entrypoints: websecure
-    #         traefik.http.routers.odoo.tls.certresolver: myresolver
-    #         traefik.http.services.odoo.loadbalancer.server.port: 8069
-    #         traefik.http.routers.odoo.middlewares: crowdsec
-    #         # -- version monitoring
-    #         com.centurylinklabs.watchtower.enable: "true"
-    #     restart: unless-stopped
-    #     depends_on:
-    #         - odoo-postgresql
+  # ----------------------------------------
+  # ODOO Community
+  # Business tools for your company
+  # [STANDBY 2026-11-07] Not in use. Uncomment the block below to restore.
+  # ----------------------------------------
+  # odoo:
+  #     image: odoo:18
+  #     container_name: odoo
+  #     user: ${PUID}:${PGID}
+  #     tty: true
+  #     environment:
+  #         TZ: ${TZ}
+  #         HOST: odoo-postgresql
+  #         USER: ${ODOO_DB_USERNAME}
+  #         PASSWORD: ${ODOO_DB_PASSWORD}
+  #         PIP_BREAK_SYSTEM_PACKAGES: 1
+  #     networks:
+  #         - odoo
+  #         - traefik_proxy
+  #     ports:
+  #         - ${ODOO_PORT}:8069
+  #     volumes:
+  #         - /srv/docker/odoo/data:/var/lib/odoo
+  #         - /srv/docker/odoo/config:/etc/odoo
+  #         - /srv/docker/odoo/extra-addons:/mnt/extra-addons
+  #     command: >
+  #         sh -c "pip install --user python-jose && /entrypoint.sh odoo"
+  #     labels:
+  #         # -- traefik
+  #         traefik.enable: true
+  #         traefik.docker.network: traefik_proxy
+  #         traefik.http.routers.odoo.rule: Host(`odoo.${DOMAIN}`) || Host(`site-test.${DOMAIN}`)
+  #         traefik.http.routers.odoo.entrypoints: websecure
+  #         traefik.http.routers.odoo.tls.certresolver: myresolver
+  #         traefik.http.services.odoo.loadbalancer.server.port: 8069
+  #         traefik.http.routers.odoo.middlewares: crowdsec
+  #         # -- version monitoring
+  #         com.centurylinklabs.watchtower.enable: "true"
+  #     restart: unless-stopped
+  #     depends_on:
+  #         - odoo-postgresql
 
-    # odoo-postgresql:
-    #     image: docker.io/library/postgres:16-alpine
-    #     container_name: odoo-postgresql
-    #     user: root
-    #     environment:
-    #         TZ: ${TZ}
-    #         POSTGRES_DB: ${ODOO_DB_DATABASE_NAME}
-    #         POSTGRES_USER: ${ODOO_DB_USERNAME}
-    #         POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD}
-    #         PGDATA: /var/lib/postgresql/data/pgdata
-    #     networks:
-    #         - odoo
-    #     ports:
-    #         - ${ODOO_POSTGRESQL_PORT}:5432
-    #     volumes:
-    #         - odoo_postgresql_data:/var/lib/postgresql/data
-    #         - odoo_postgresql_dumps:/tmp/dumps
-    #         - ../backups/scripts/postgres-backup.sh:/postgres-backup.sh:ro
-    #     labels:
-    #         docker-volume-backup.exec-label: odoo-postgresql
-    #         docker-volume-backup.archive-pre: sh -c '/postgres-backup.sh'
-    #     healthcheck:
-    #         test:
-    #             [
-    #                 "CMD-SHELL",
-    #                 "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}",
-    #             ]
-    #         start_period: 20s
-    #     restart: unless-stopped
+  # odoo-postgresql:
+  #     image: docker.io/library/postgres:16-alpine
+  #     container_name: odoo-postgresql
+  #     user: root
+  #     environment:
+  #         TZ: ${TZ}
+  #         POSTGRES_DB: ${ODOO_DB_DATABASE_NAME}
+  #         POSTGRES_USER: ${ODOO_DB_USERNAME}
+  #         POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD}
+  #         PGDATA: /var/lib/postgresql/data/pgdata
+  #     networks:
+  #         - odoo
+  #     ports:
+  #         - ${ODOO_POSTGRESQL_PORT}:5432
+  #     volumes:
+  #         - odoo_postgresql_data:/var/lib/postgresql/data
+  #         - odoo_postgresql_dumps:/tmp/dumps
+  #         - ../backups/scripts/postgres-backup.sh:/postgres-backup.sh:ro
+  #     labels:
+  #         docker-volume-backup.exec-label: odoo-postgresql
+  #         docker-volume-backup.archive-pre: sh -c '/postgres-backup.sh'
+  #     healthcheck:
+  #         test:
+  #             [
+  #                 "CMD-SHELL",
+  #                 "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}",
+  #             ]
+  #         start_period: 20s
+  #     restart: unless-stopped
 
-    # ----------------------------------------
-    # ACTUAL BUDGET
-    # Privacy-focused app for managing your finances
-    # ----------------------------------------
-    actual-budget:
-        image: docker.io/actualbudget/actual-server:latest
-        container_name: actual-budget
-        user: ${PUID}:${PGID}
-        tty: true
-        environment:
-            TZ: ${TZ}
-        networks:
-            - traefik_proxy
-        ports:
-            - ${ACTUAL_BUDGET_PORT}:5006
-        volumes:
-            - /srv/docker/actual-budget/data:/data
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.http.routers.actual-budget.rule: Host(`budget.${DOMAIN}`)
-            traefik.http.routers.actual-budget.entrypoints: websecure
-            traefik.http.routers.actual-budget.tls.certresolver: myresolver
-            traefik.http.services.actual-budget.loadbalancer.server.port: 5006
-            # traefik.http.routers.actual-budget.middlewares: crowdsec
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+  # ----------------------------------------
+  # ACTUAL BUDGET
+  # Privacy-focused app for managing your finances
+  # ----------------------------------------
+  actual-budget:
+    image: docker.io/actualbudget/actual-server:latest
+    container_name: actual-budget
+    user: ${PUID}:${PGID}
+    tty: true
+    environment:
+      TZ: ${TZ}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${ACTUAL_BUDGET_PORT}:5006
+    volumes:
+      - /srv/docker/actual-budget/data:/data
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.http.routers.actual-budget.rule: Host(`budget.${DOMAIN}`)
+      traefik.http.routers.actual-budget.entrypoints: websecure
+      traefik.http.routers.actual-budget.tls.certresolver: myresolver
+      traefik.http.services.actual-budget.loadbalancer.server.port: 5006
+      # traefik.http.routers.actual-budget.middlewares: crowdsec
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
 
-    # ----------------------------------------
-    # VAULTWARDEN
-    # Self-hosted password manager, Bitwarden-compatible server implementation
-    # ----------------------------------------
-    vaultwarden:
-        image: vaultwarden/server:latest
-        container_name: vaultwarden
-        user: ${PUID}:${PGID}
-        environment:
-            DOMAIN: https://vault.${DOMAIN}
-            SIGNUPS_ALLOWED: false
-            WEBSOCKET_ENABLED: true
-            ADMIN_TOKEN: ${VAULTWARDEN_ADMIN_TOKEN}
-            # -- SMTP (invites / 2FA emails)
-            SMTP_HOST: ${VAULTWARDEN_SMTP_HOST}
-            SMTP_PORT: ${VAULTWARDEN_SMTP_PORT}
-            SMTP_SECURITY: starttls
-            SMTP_USERNAME: ${VAULTWARDEN_SMTP_USERNAME}
-            SMTP_PASSWORD: ${VAULTWARDEN_SMTP_PASSWORD}
-            SMTP_FROM: ${VAULTWARDEN_SMTP_FROM}
-            # -- SSO (Authentik OIDC)
-            SSO_ENABLED: false
-            # SSO_ONLY: false
-            # SSO_AUTHORITY: ${VAULTWARDEN_SSO_AUTHORITY_URL}
-            # SSO_CLIENT_ID: ${VAULTWARDEN_SSO_CLIENT_ID}
-            # SSO_CLIENT_SECRET: ${VAULTWARDEN_SSO_CLIENT_SECRET}
-            # SSO_SCOPES: "email profile offline_access"
-            # SSO_ALLOW_UNKNOWN_EMAIL_VERIFICATION: false
-            # SSO_CLIENT_CACHE_EXPIRATION: 0
-            # SSO_SIGNUPS_MATCH_EMAIL: true
-        networks:
-            - traefik_proxy
-        ports:
-            - ${VAULTWARDEN_PORT}:80
-        volumes:
-            - /srv/docker/vaultwarden/data:/data
-        labels:
-            # -- traefik
-            traefik.enable: true
-            traefik.http.routers.vaultwarden.rule: Host(`vault.${DOMAIN}`)
-            traefik.http.routers.vaultwarden.entrypoints: websecure
-            traefik.http.routers.vaultwarden.tls.certresolver: myresolver
-            traefik.http.services.vaultwarden.loadbalancer.server.port: 80
-            traefik.http.routers.vaultwarden.middlewares: crowdsec
-            # -- backup
-            docker-volume-backup.stop-during-backup: vaultwarden-service
-            # -- version monitoring
-            com.centurylinklabs.watchtower.enable: "true"
-        restart: unless-stopped
+  # ----------------------------------------
+  # VAULTWARDEN
+  # Self-hosted password manager, Bitwarden-compatible server implementation
+  # ----------------------------------------
+  vaultwarden:
+    image: vaultwarden/server:latest
+    container_name: vaultwarden
+    user: ${PUID}:${PGID}
+    environment:
+      DOMAIN: https://vault.${DOMAIN}
+      SIGNUPS_ALLOWED: false
+      WEBSOCKET_ENABLED: true
+      ADMIN_TOKEN: ${VAULTWARDEN_ADMIN_TOKEN}
+      # -- SMTP (invites / 2FA emails)
+      SMTP_HOST: ${VAULTWARDEN_SMTP_HOST}
+      SMTP_PORT: ${VAULTWARDEN_SMTP_PORT}
+      SMTP_SECURITY: starttls
+      SMTP_USERNAME: ${VAULTWARDEN_SMTP_USERNAME}
+      SMTP_PASSWORD: ${VAULTWARDEN_SMTP_PASSWORD}
+      SMTP_FROM: ${VAULTWARDEN_SMTP_FROM}
+      # -- SSO (Authentik OIDC)
+      SSO_ENABLED: false
+    # SSO_ONLY: false
+    # SSO_AUTHORITY: ${VAULTWARDEN_SSO_AUTHORITY_URL}
+    # SSO_CLIENT_ID: ${VAULTWARDEN_SSO_CLIENT_ID}
+    # SSO_CLIENT_SECRET: ${VAULTWARDEN_SSO_CLIENT_SECRET}
+    # SSO_SCOPES: "email profile offline_access"
+    # SSO_ALLOW_UNKNOWN_EMAIL_VERIFICATION: false
+    # SSO_CLIENT_CACHE_EXPIRATION: 0
+    # SSO_SIGNUPS_MATCH_EMAIL: true
+    networks:
+      - traefik_proxy
+    ports:
+      - ${VAULTWARDEN_PORT}:80
+    volumes:
+      - /srv/docker/vaultwarden/data:/data
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.http.routers.vaultwarden.rule: Host(`vault.${DOMAIN}`)
+      traefik.http.routers.vaultwarden.entrypoints: websecure
+      traefik.http.routers.vaultwarden.tls.certresolver: myresolver
+      traefik.http.services.vaultwarden.loadbalancer.server.port: 80
+      traefik.http.routers.vaultwarden.middlewares: crowdsec
+      # -- backup
+      docker-volume-backup.stop-during-backup: vaultwarden-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped

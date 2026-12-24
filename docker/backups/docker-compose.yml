@@ -69,6 +69,7 @@ services:
             - /srv/docker/sonarr/config:/backup/sonarr-config:ro
             - /srv/docker/radarr/config:/backup/radarr-config:ro
             - /srv/docker/bazarr/config:/backup/bazarr-config:ro
+            - /srv/docker/listenarr/config:/backup/listenarr-config:ro
 
             # -- path to local backup (destination)
             - ${LOCAL_BACKUPS_PATH}/server-docker-volume-backup:/archive

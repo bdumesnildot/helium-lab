@@ -25,6 +25,8 @@ This home server setup provides a collection of self-hosted services for media s
 | | [Prowlarr](https://prowlarr.com/) | Index manager |
 | | [Sonarr](https://sonarr.tv/) | TV series management |
 | | [Radarr](https://radarr.video/) | Movie management |
+| | [Listenarr](https://github.com/Listenarrs/Listenarr) | Audiobook management |
+| | [Audiobookshelf](https://www.audiobookshelf.org/) | Audiobook server |
 | | [Flaresolverr](https://github.com/FlareSolverr/FlareSolverr) | Cloudflare bypass proxy |
 | | [Byparr](https://github.com/ThePhaseless/Byparr) | DDoS-Guard bypass proxy |
 | **Downloads** | [qBittorrent](https://www.qbittorrent.org/) | Torrent client |

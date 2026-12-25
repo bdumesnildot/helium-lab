@@ -252,39 +252,74 @@ services:
       com.centurylinklabs.watchtower.enable: "true"
     restart: unless-stopped
 
-    # ----------------------------------------
-    # LISTENARR
-    # Audiobooks Management
-    # ----------------------------------------
-    # listenarr:
-    #     # no stable tag published yet, canary is the only maintained channel
-    #     image: ghcr.io/listenarrs/listenarr:canary
-    #     container_name: listenarr
-    #     tty: true
-    #     environment:
-    #         TZ: ${TZ}
-    #         PUID: ${PUID}
-    #         PGID: ${PGID}
-    #         LISTENARR_LOG_LEVEL: Information
-    #         LISTENARR_PUBLIC_URL: https://listenarr.${DOMAIN}
-    #     networks:
-    #         - traefik_proxy
-    #     ports:
-    #         - ${LISTENARR_PORT}:4545
-    #     volumes:
-    #         - /srv/docker/listenarr/config:/app/config
-    #         - ${DATA_PATH}:/data
-    #     labels:
-    #         # -- traefik
-    #         traefik.enable: true
-    #         traefik.docker.network: traefik_proxy
-    #         traefik.http.routers.listenarr.rule: Host(`listenarr.${DOMAIN}`)
-    #         traefik.http.routers.listenarr.entrypoints: websecure
-    #         traefik.http.routers.listenarr.tls.certresolver: myresolver
-    #         traefik.http.routers.listenarr.middlewares: crowdsec, authentik-auth
-    #         traefik.http.services.listenarr.loadbalancer.server.port: 4545
-    #         # -- backup
-    #         docker-volume-backup.stop-during-backup: listenarr-service
-    #         # -- version monitoring
-    #         com.centurylinklabs.watchtower.enable: "true"
-    #     restart: unless-stopped
+  # ----------------------------------------
+  # LISTENARR
+  # Audiobooks Management
+  # ----------------------------------------
+  listenarr:
+    image: ghcr.io/listenarrs/listenarr:canary
+    container_name: listenarr
+    tty: true
+    environment:
+      TZ: ${TZ}
+      PUID: ${PUID}
+      PGID: ${PGID}
+      LISTENARR_LOG_LEVEL: Information
+      LISTENARR_PUBLIC_URL: https://listenarr.${DOMAIN}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${LISTENARR_PORT}:4545
+    volumes:
+      - /srv/docker/listenarr/config:/app/config
+      - ${DATA_PATH}:/data
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.listenarr.rule: Host(`listenarr.${DOMAIN}`)
+      traefik.http.routers.listenarr.entrypoints: websecure
+      traefik.http.routers.listenarr.tls.certresolver: myresolver
+      traefik.http.routers.listenarr.middlewares: crowdsec, authentik-auth
+      traefik.http.services.listenarr.loadbalancer.server.port: 4545
+      # -- backup
+      docker-volume-backup.stop-during-backup: listenarr-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped
+
+  # ----------------------------------------
+  # AUDIOBOOKSHELF
+  # Audiobooks server, read only on the library (Listenarr manages the files)
+  # ----------------------------------------
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: audiobookshelf
+    user: ${PUID}:${PGID}
+    tty: true
+    environment:
+      TZ: ${TZ}
+    networks:
+      - traefik_proxy
+    ports:
+      - ${AUDIOBOOKSHELF_PORT}:80
+    volumes:
+      - /srv/docker/audiobookshelf/config:/config
+      - /srv/docker/audiobookshelf/metadata:/metadata
+      - ${DATA_PATH}/media/audiobooks:/audiobooks:ro
+      - ${DATA_PATH}/media/audiobooks-kids:/audiobooks-kids:ro
+    labels:
+      # -- traefik
+      traefik.enable: true
+      traefik.docker.network: traefik_proxy
+      traefik.http.routers.audiobookshelf.rule: Host(`audiobookshelf.${DOMAIN}`)
+      traefik.http.routers.audiobookshelf.entrypoints: websecure
+      traefik.http.routers.audiobookshelf.tls.certresolver: myresolver
+      # no authentik-auth here, it would block the mobile apps
+      traefik.http.routers.audiobookshelf.middlewares: crowdsec
+      traefik.http.services.audiobookshelf.loadbalancer.server.port: 80
+      # -- backup
+      docker-volume-backup.stop-during-backup: audiobookshelf-service
+      # -- version monitoring
+      com.centurylinklabs.watchtower.enable: "true"
+    restart: unless-stopped

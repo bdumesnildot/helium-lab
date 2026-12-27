@@ -55,6 +55,7 @@ services:
             # [STANDBY] - /srv/docker/obsidian-livesync/data:/backup/obsidian-livesync-data:ro
             # domotic
             - /srv/docker/home-assistant/data:/backup/home-assistant-data:ro
+            - /srv/docker/zigbee2mqtt/data:/backup/zigbee2mqtt-data:ro
             # downloads
             - /srv/docker/qbittorrent/config/:/backup/qbittorrent-config:ro
             # monitoring

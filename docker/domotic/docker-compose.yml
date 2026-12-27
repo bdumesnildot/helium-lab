@@ -92,18 +92,25 @@ services:
         user: ${PUID}:${PGID}
         environment:
             - TZ=${TZ}
-            - ZIGBEE2MQTT_MQTT_SERVER=mqtt://mosquitto
-            - ZIGBEE2MQTT_MQTT_USER=${MQTT_USER}
-            - ZIGBEE2MQTT_MQTT_PASSWORD=${MQTT_PASSWORD}
+            - ZIGBEE2MQTT_CONFIG_MQTT_SERVER=mqtt://mosquitto:1883
+            - ZIGBEE2MQTT_CONFIG_MQTT_USER=${MQTT_USER}
+            - ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD=${MQTT_PASSWORD}
+            - ZIGBEE2MQTT_CONFIG_SERIAL_PORT=/dev/ttyACM0
+            - ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER=ember # Silicon Labs chip (Sonoff Dongle Lite MG21)
         networks:
             - domotic_internal
         ports:
             - ${ZIGBEE2MQTT_PORT}:8080
         volumes:
             - /srv/docker/zigbee2mqtt/data:/app/data
-            # - /run/udev:/run/udev:ro # Zigbee USB
-        # devices:
-        #     - ${ZIGBEE_DEVICE}:/dev/ttyACM0
+            - /run/udev:/run/udev:ro # Zigbee USB
+        devices:
+            - ${ZIGBEE_DEVICE}:/dev/ttyACM0 # use the /dev/serial/by-id/... path
+        group_add:
+            - dialout # access to the USB stick without root
+        labels:
+            # -- backup
+            docker-volume-backup.stop-during-backup: zigbee2mqtt-service
         depends_on:
             mosquitto:
                 condition: service_healthy

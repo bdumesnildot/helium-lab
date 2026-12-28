@@ -75,8 +75,6 @@ services:
       DB_DATABASE_NAME: ${IMMICH_DB_DATABASE_NAME}
       # -- redis
       REDIS_HOSTNAME: immich-redis
-      # -- immich machine learning
-      IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning:3003
       # -- hardware acceleration for transcoding
       LIBVA_DRIVER_NAME: iHD
       IMMICH_TRANSMISSION_HWACCEL: "true"
@@ -126,7 +124,7 @@ services:
     restart: unless-stopped
 
   immich-postgres:
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
     container_name: immich-postgres
     shm_size: 128mb
     environment:

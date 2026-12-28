@@ -14,6 +14,8 @@ services:
     image: lscr.io/linuxserver/jellyfin:latest
     container_name: jellyfin
     tty: true
+    devices:
+      - /dev/dri:/dev/dri # Intel GPU for hardware transcoding (QSV)
     environment:
       TZ: ${TZ}
       PUID: ${PUID}

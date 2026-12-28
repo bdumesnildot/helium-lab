@@ -48,8 +48,7 @@ services:
             DISABLE_IPV6: 0
         networks:
             - docker_socket_proxy
-        ports:
-            - 2375:2375
+        # no "ports": the Docker API has no password, keep it on the docker_socket_proxy network only
         volumes:
             - /var/run/docker.sock:/var/run/docker.sock:ro
         labels:

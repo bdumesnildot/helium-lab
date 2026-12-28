@@ -87,6 +87,7 @@ services:
       - 2283:2283
     volumes:
       - ${IMMICH_UPLOAD_LOCATION}:/data
+      - /srv/docker/immich/cache:/cache
     labels:
       # -- traefik
       traefik.enable: true

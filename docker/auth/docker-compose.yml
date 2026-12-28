@@ -50,7 +50,7 @@ services:
     # AUTHENTIK SERVER
     # ----------------------
     authentik-server:
-        image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.8.5}
+        image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.11.1}
         container_name: authentik-server
         user: ${PUID}:${PGID}
         environment:
@@ -83,6 +83,11 @@ services:
             - /srv/docker/authentik/templates:/templates
             - /srv/docker/authentik/certs:/certs
         command: server
+        # proxy outpost leaks connections up to the default limit of 1024 (goauthentik/authentik#29118)
+        ulimits:
+            nofile:
+                soft: 65536
+                hard: 524288
         labels:
             # -- traefik
             traefik.enable: true
@@ -115,7 +120,7 @@ services:
     # AUTHENTIK WORKER
     # ----------------------
     authentik-worker:
-        image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.8.5}
+        image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.11.1}
         container_name: authentik-worker
         user: ${PUID}:${PGID}
         environment:
@@ -155,7 +160,7 @@ services:
     # AUTHENTIK LDAP OUTPOST
     # ----------------------
     authentik-ldap:
-        image: ghcr.io/goauthentik/ldap:${AUTHENTIK_TAG:-2026.8.5}
+        image: ghcr.io/goauthentik/ldap:${AUTHENTIK_TAG:-2026.11.1}
         container_name: authentik-ldap
         environment:
             AUTHENTIK_HOST: http://authentik-server:9000

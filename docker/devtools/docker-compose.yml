@@ -95,8 +95,6 @@ services:
             POSTGRES_PASSWORD: ${N8N_POSTGRESQL_PASS:?database password required}
         networks:
             - n8n_internal
-        ports:
-            - ${N8N_POSTGRESQL_PORT}:5432
         volumes:
             - n8n_postgresql_data:/var/lib/postgresql/data
             - n8n_postgresql_dumps:/tmp/dumps

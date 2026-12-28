@@ -27,8 +27,6 @@ services:
             POSTGRES_PASSWORD: ${PG_PASS:?database password required}
         networks:
             - authentik_server
-        ports:
-            - ${AUTHENTIK_POSTGRESQL_PORT}:5432
         volumes:
             - authentik_postgresql_data:/var/lib/postgresql/data
             - authentik_postgresql_dumps:/tmp/dumps
@@ -168,9 +166,6 @@ services:
             - traefik_proxy
         volumes:
             - /srv/docker/authentik/certs:/certs
-        ports:
-            - ${AUTHENTIK_LDAP_PORT}:3389
-            - ${AUTHENTIK_LDAPS_PORT}:6636
         restart: unless-stopped
         depends_on:
             - authentik-server

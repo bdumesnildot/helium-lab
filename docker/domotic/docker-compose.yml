@@ -65,9 +65,6 @@ services:
             - MQTT_PASSWORD=${MQTT_PASSWORD}
         networks:
             - domotic_internal
-        ports:
-            - ${MOSQUITTO_MQTT_PORT}:1883 # Standard MQTT protocol
-            - ${MOSQUITTO_MQTT_WS_PORT}:9001 # MQTT over WebSocket
         volumes:
             - /srv/docker/mosquitto/config:/mosquitto/config
             - /srv/docker/mosquitto/data:/mosquitto/data

@@ -120,8 +120,7 @@ services:
         networks:
             - traefik_proxy
         ports:
-            - 8080:8080
-            - 7422:7422
+            - 127.0.0.1:8080:8080 # LAPI, only for the host firewall bouncer
         volumes:
             - ./crowdsec/acquis.yml:/etc/crowdsec/acquis.yaml:ro
             - /var/log/auth.log:/var/log/auth.log:ro
